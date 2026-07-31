@@ -20,7 +20,11 @@
 }
 *{box-sizing:border-box}
 html,body{margin:0;padding:0}
-body{background:var(--paper);color:var(--ink);font-family:var(--sans);font-size:15px;line-height:1.5;-webkit-font-smoothing:antialiased;-webkit-text-size-adjust:100%}
+/* App shell: the page is a fixed-height frame and only #view scrolls, so the tab
+   bar is structurally on screen — no scroll position can push it off. */
+html{height:100%}
+body{background:var(--paper);color:var(--ink);font-family:var(--sans);font-size:15px;line-height:1.5;-webkit-font-smoothing:antialiased;-webkit-text-size-adjust:100%;
+  display:flex;flex-direction:column;height:100vh;height:100dvh;overflow:hidden}
 button,input,select,textarea{font:inherit;color:inherit}
 button{cursor:pointer;background:none;border:none;padding:0}
 a{color:var(--accent)}
@@ -33,10 +37,10 @@ h3{font-size:15px}
 .eyebrow{font-size:10.5px;letter-spacing:.13em;text-transform:uppercase;color:var(--muted);font-weight:600}
 
 /* ---------- shell ---------- */
-#shell{display:flex;min-height:100vh}
+#shell{display:flex;flex:1;min-height:0;min-width:0}
 #rail{display:none}
-#main{flex:1;min-width:0;max-width:1180px;margin:0 auto;width:100%}
-header#top{position:sticky;top:0;z-index:40;background:rgba(243,244,241,.92);backdrop-filter:blur(10px);border-bottom:1px solid var(--rule)}
+#main{flex:1;min-width:0;max-width:1180px;margin:0 auto;width:100%;display:flex;flex-direction:column;min-height:0}
+header#top{flex:none;z-index:40;background:var(--paper);border-bottom:1px solid var(--rule)}
 .tophead{display:flex;align-items:center;gap:12px;padding:10px var(--pad)}
 .brandmark{width:22px;height:22px;flex:none}
 .brandtext{font-family:var(--display);font-size:17px;font-weight:600}
@@ -50,11 +54,10 @@ header#top{position:sticky;top:0;z-index:40;background:rgba(243,244,241,.92);bac
 .btn.danger{color:var(--warn);border-color:#E2C7C0}
 .btn.sm{padding:4px 9px;font-size:12px}
 .btn.ghost{border-color:transparent;background:transparent}
-main#view{padding:var(--pad) var(--pad) 96px}
+main#view{flex:1;min-height:0;min-width:0;overflow-y:auto;overflow-x:hidden;overscroll-behavior-y:contain;-webkit-overflow-scrolling:touch;padding:var(--pad) var(--pad) 28px}
 @media(min-width:900px){
   :root{--pad:28px}
-  main#view{padding-bottom:48px}
-  #rail{display:flex;flex-direction:column;gap:2px;width:186px;flex:none;padding:16px 12px;border-right:1px solid var(--rule);position:sticky;top:0;height:100vh}
+  #rail{display:flex;flex-direction:column;gap:2px;width:186px;flex:none;padding:16px 12px;border-right:1px solid var(--rule);overflow-y:auto}
   #tabbar{display:none!important}
 }
 .railitem{display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:var(--r);font-size:13.5px;color:var(--ink-2);text-align:left;width:100%}
@@ -63,28 +66,46 @@ main#view{padding:var(--pad) var(--pad) 96px}
 .railitem .badge{margin-left:auto}
 @media(min-width:900px){.hide-lg{display:none!important}}
 .badge{background:var(--warn);color:#fff;font-size:10px;font-weight:700;border-radius:99px;padding:1px 6px;font-family:var(--mono)}
-#tabbar{position:fixed;bottom:0;left:0;right:0;z-index:50;display:flex;background:rgba(255,255,255,.96);backdrop-filter:blur(10px);border-top:1px solid var(--rule);padding:4px 2px calc(4px + env(safe-area-inset-bottom))}
-.tab{flex:1;display:flex;flex-direction:column;align-items:center;gap:2px;padding:5px 1px;color:var(--muted);font-size:9.5px;letter-spacing:.01em;position:relative}
+#tabbar{flex:none;z-index:50;display:flex;background:var(--surface);border-top:1px solid var(--rule);padding:4px 2px calc(4px + env(safe-area-inset-bottom))}
+.tab{flex:1;display:flex;flex-direction:column;align-items:center;gap:2px;padding:6px 1px;color:var(--muted);font-size:10px;letter-spacing:.01em;position:relative}
 .tab[aria-current="page"]{color:var(--accent)}
 .tab .dot{position:absolute;top:2px;right:calc(50% - 17px);width:7px;height:7px;border-radius:99px;background:var(--warn)}
 svg.ico{width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
 
 /* ---------- cards ---------- */
-.card{background:var(--surface);border:1px solid var(--rule);border-radius:var(--r);padding:16px}
+.card{background:var(--surface);border:1px solid var(--rule);border-radius:var(--r);padding:14px}
+@media(min-width:760px){.card{padding:16px}}
 .card + .card{margin-top:14px}
+/* minmax(0,1fr) everywhere, never plain 1fr: a 1fr track refuses to shrink below
+   its content's min width, and the charts carry a min-width to stay legible. */
 .grid{display:grid;gap:14px}
-.kpis{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin:14px 0}
-@media(min-width:760px){.kpis{grid-template-columns:repeat(4,1fr);gap:14px}}
+.kpis{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:14px 0}
+@media(min-width:760px){.kpis{grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}}
 .kpi{background:var(--surface);border:1px solid var(--rule);border-radius:var(--r);padding:13px 14px}
 .kpi .k-label{font-size:10.5px;letter-spacing:.11em;text-transform:uppercase;color:var(--muted);font-weight:600}
-.kpi .k-val{font-family:var(--mono);font-size:27px;font-weight:500;letter-spacing:-.045em;margin-top:5px;line-height:1.1}
-.kpi .k-sub{font-size:11.5px;color:var(--muted);margin-top:3px}
+/* Proportional figures: tabular-nums makes a lone display number look loose. */
+.kpi .k-val{font-family:var(--mono);font-variant-numeric:normal;font-size:26px;font-weight:500;letter-spacing:-.04em;margin-top:5px;line-height:1.1}
+.kpi .k-sub{font-size:11.5px;color:var(--muted);margin-top:3px;line-height:1.35}
 .up{color:var(--spring-green)} .down{color:var(--warn)}
-.charts{display:grid;gap:14px}
+.charts{display:grid;gap:14px;grid-template-columns:minmax(0,1fr)}
 .charts .card + .card{margin-top:0}
-@media(min-width:860px){.charts{grid-template-columns:1fr 1fr}.charts .wide{grid-column:1/-1}}
-.chart-head{display:flex;align-items:baseline;gap:8px;margin-bottom:12px}
+.card{min-width:0}
+@media(min-width:860px){.charts{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.charts .wide{grid-column:1/-1}}
+.chart-head{display:flex;align-items:baseline;gap:8px;margin-bottom:12px;flex-wrap:wrap}
+.chart-head h2{font-size:17px}
+@media(min-width:760px){.chart-head h2{font-size:19px}}
 .chart-head .note{margin-left:auto;font-size:11px;color:var(--muted)}
+/* section band header — groups the overview into scannable runs */
+.band{display:flex;align-items:baseline;gap:8px;margin:26px 0 10px}
+.band .note{margin-left:auto;font-size:11px;color:var(--muted)}
+/* records: label left, value right, hairline between */
+.recs{display:grid;grid-template-columns:minmax(0,1fr);gap:0}
+@media(min-width:560px){.recs{grid-template-columns:minmax(0,1fr) minmax(0,1fr);column-gap:26px}}
+.recs .r{display:flex;align-items:baseline;gap:10px;padding:10px 0;border-bottom:1px solid var(--rule)}
+.recs .r .l{font-size:13px;color:var(--ink-2)}
+.recs .r .v{margin-left:auto;font-family:var(--mono);font-size:14px;font-weight:600;text-align:right;white-space:nowrap}
+@media(min-width:560px){.recs .r:nth-last-child(-n+2){border-bottom:none}}
+@media(max-width:559px){.recs .r:last-child{border-bottom:none}}
 .empty{padding:26px 12px;text-align:center;color:var(--muted);font-size:13px;line-height:1.6}
 .skel{background:linear-gradient(90deg,var(--sunk),#F7F8F6,var(--sunk));background-size:200% 100%;animation:sh 1.3s linear infinite;border-radius:3px}
 @keyframes sh{to{background-position:-200% 0}}
@@ -95,17 +116,12 @@ svg.ico{width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:1.6;st
 .chip{border:1px solid var(--rule);background:var(--surface);border-radius:99px;padding:5px 12px;font-size:12.5px;white-space:nowrap;color:var(--ink-2)}
 .chip[aria-pressed="true"]{background:var(--ink);border-color:var(--ink);color:#fff}
 
-/* ---------- the spine ---------- */
-.spine-wrap{background:var(--surface);border:1px solid var(--rule);border-radius:var(--r);padding:14px 14px 10px}
-.spine-legend{display:flex;align-items:baseline;gap:10px;margin-bottom:9px;flex-wrap:wrap}
-.spine-legend .note{margin-left:auto;font-size:11px;color:var(--muted);font-family:var(--mono)}
-.spine-scroll{overflow-x:auto;-webkit-overflow-scrolling:touch;scrollbar-width:none}
-.spine-scroll::-webkit-scrollbar{display:none}
-.vert{transition:opacity .3s ease}
-@media(prefers-reduced-motion:no-preference){
-  .vert{animation:rise .45s cubic-bezier(.2,.7,.3,1) both}
-  @keyframes rise{from{transform:scaleY(.15);opacity:0}to{transform:scaleY(1);opacity:1}}
-}
+/* ---------- charts ---------- */
+.chartwrap{overflow-x:auto;overscroll-behavior-x:contain;-webkit-overflow-scrolling:touch}
+.chartwrap svg{display:block}
+.xcap{font-size:11px;color:var(--muted);text-align:center;margin-top:6px}
+.heatkey{display:flex;align-items:center;gap:7px;margin-top:9px;font-size:11px;color:var(--muted)}
+.heatkey i{display:block;width:15px;height:9px;border-radius:2px;background:var(--accent)}
 
 /* ---------- tables ---------- */
 .tbl{width:100%;border-collapse:collapse;font-size:13.5px}
@@ -115,7 +131,7 @@ svg.ico{width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:1.6;st
 .tbl td.n,.tbl th.n{text-align:right;font-family:var(--mono);font-variant-numeric:tabular-nums}
 .tbl tbody tr.click{cursor:pointer}
 .tbl tbody tr.click:hover{background:var(--sunk)}
-.scrollx{overflow-x:auto;-webkit-overflow-scrolling:touch;margin:0 -4px;padding:0 4px}
+.scrollx{overflow-x:auto;overscroll-behavior-x:contain;-webkit-overflow-scrolling:touch;margin:0 -4px;padding:0 4px}
 .pill{display:inline-block;font-size:10.5px;padding:1px 7px;border-radius:99px;border:1px solid var(--rule);color:var(--muted);white-space:nowrap}
 .pill.lesson{background:var(--accent-soft);border-color:#CFDEEA;color:var(--accent)}
 .pill.review{background:#FBF2DF;border-color:#EFDCAE;color:#8A6410}
@@ -130,7 +146,7 @@ label.f .hint{display:block;font-size:11.5px;color:var(--muted);margin-top:4px;l
 input[type=text],input[type=number],input[type=date],select,textarea{width:100%;border:1px solid var(--rule);background:var(--surface);border-radius:var(--r);padding:8px 10px;font-size:14px}
 textarea{min-height:100px;font-family:var(--mono);font-size:12.5px;line-height:1.6;resize:vertical}
 input[type=checkbox]{width:16px;height:16px;accent-color:var(--accent);margin:0}
-.row2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.row2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px}
 .inline{display:flex;align-items:center;gap:9px;margin-bottom:9px;font-size:13.5px}
 .sect{margin-top:26px}
 .sect:first-child{margin-top:0}
@@ -142,9 +158,9 @@ input[type=checkbox]{width:16px;height:16px;accent-color:var(--accent);margin:0}
 .rulebox li{margin-bottom:5px}
 
 /* ---------- review ---------- */
-.rev{display:flex;gap:12px;align-items:center;padding:13px 0;border-bottom:1px solid var(--rule)}
+.rev{display:flex;gap:12px;align-items:center;padding:13px 0;border-bottom:1px solid var(--rule);flex-wrap:wrap}
 .rev:last-child{border-bottom:none}
-.rev .who{min-width:0;flex:1}
+.rev .who{min-width:150px;flex:1}
 .rev .t{font-weight:600;font-size:15px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .rev .m{font-size:11.5px;color:var(--muted);font-family:var(--mono);margin-top:2px}
 .rev .r{font-size:11.5px;color:var(--muted);margin-top:3px;line-height:1.4}
@@ -163,7 +179,7 @@ input[type=checkbox]{width:16px;height:16px;accent-color:var(--accent);margin:0}
 .cell.today{outline:1.5px solid var(--ink);outline-offset:-1.5px}
 
 /* ---------- misc ---------- */
-.toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(74px + env(safe-area-inset-bottom));background:var(--ink);color:#fff;padding:9px 16px;border-radius:99px;font-size:13px;z-index:200;box-shadow:0 6px 22px rgba(0,0,0,.2);max-width:88vw;text-align:center}
+.toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(70px + env(safe-area-inset-bottom));background:var(--ink);color:#fff;padding:9px 16px;border-radius:99px;font-size:13px;z-index:200;box-shadow:0 6px 22px rgba(0,0,0,.2);max-width:88vw;text-align:center}
 @media(min-width:900px){.toast{bottom:26px}}
 .bar{height:5px;background:var(--sunk);border-radius:99px;overflow:hidden;margin-top:10px}
 .bar > i{display:block;height:100%;background:var(--accent);transition:width .2s}
@@ -273,6 +289,18 @@ function prettyDate(c) { const dt = new Date(c); return DOW[dt.getUTCDay()] + ' 
 function prettyMonth(mk) { const [y, m] = mk.split('-').map(Number); return MON[m - 1] + ' ' + y; }
 function daysInMonth(y, m) { return new Date(Date.UTC(y, m, 0)).getUTCDate(); }
 function browserTZ() { try { return Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC'; } catch (e) { return 'UTC'; } }
+
+/* Studio starts here. Anything dated before this never enters the row table, so
+   no view, count, export or review ever sees it. Move the year to widen history. */
+const EPOCH_Y = 2026;
+const EPOCH = civilOf(EPOCH_Y, 1, 1);
+const EPOCH_MK = EPOCH_Y + '-01';
+/* ISO-ish week of the year, from the Monday civil ms weekStartCivil() produces. */
+function weekNum(weekCivil) {
+  const d = new Date(weekCivil + 3 * DAY);            // Thursday of that week
+  const jan1 = Date.UTC(d.getUTCFullYear(), 0, 1);
+  return Math.floor((d.getTime() - jan1) / (7 * DAY)) + 1;
+}
 
 /* ------------------------------------------------------------------
    PASTE YOUR GOOGLE OAUTH CLIENT ID BETWEEN THE QUOTES BELOW.
@@ -467,7 +495,18 @@ function classify(ev) {
   if (score === 3) cls = 'lesson';
   else if (score === 2 || (nl && inWin)) cls = 'needs_review';
   else cls = 'not_lesson';
-  return { cls, source: 'heuristic', why, parsed: p };
+
+  /* Weekends are the exception, not the rule. An event that clears every check but
+     lands on a Saturday or Sunday is held back for a human yes/no rather than being
+     counted quietly. Note this sits AFTER the allowlist return above — once someone
+     is a known client, their weekend lessons count without asking again. */
+  let weekend = false;
+  if (cls === 'lesson' && (z.dow === 0 || z.dow === 6)) {
+    cls = 'needs_review';
+    weekend = true;
+    why.push('⚠ on a ' + DOW[z.dow] + ' — you rarely teach weekends');
+  }
+  return { cls, source: 'heuristic', why, parsed: p, weekend };
 }
 function m2s(min) { return pad2(Math.floor(min / 60)) + ':' + pad2(min % 60); }
 function s2m(s) { const m = String(s).match(/^(\d{1,2}):(\d{2})$/); return m ? clamp(+m[1], 0, 23) * 60 + clamp(+m[2], 0, 59) : null; }
@@ -481,15 +520,16 @@ function buildRows() {
   const tz = S().tz, out = [], nowMs = Date.now();
   for (const id in state.events) {
     const ev = state.events[id]; ev.id = id;
-    const c = classify(ev);
     const z = zoned(ev.s, tz);
+    if (z.civil < EPOCH) continue;                    // history before Studio's epoch
+    const c = classify(ev);
     const dur = (Date.parse(ev.e) - Date.parse(ev.s)) / 60000;
     out.push({
       id, cal: ev.cal, s: ev.s, e: ev.e, dur, tz: ev.tz || tz,
       removed: ev.st === 'removed', future: Date.parse(ev.s) > nowMs, title: ev.ti,
       core: c.parsed.core, tags: c.parsed.tags, people: c.parsed.people,
       keys: uniq(c.parsed.people.map(p => p.key)), group: c.parsed.group,
-      cls: c.cls, source: c.source, why: c.why,
+      cls: c.cls, source: c.source, why: c.why, weekend: !!c.weekend,
       z, hour: z.h, dow: z.dow, civil: z.civil, dateKey: z.dateKey,
       monthKey: z.monthKey, year: z.y, week: weekStartCivil(z.civil)
     });
@@ -509,17 +549,14 @@ function rangeBounds(range) {
   switch (range.preset) {
     case 'thisMonth': return { a: thisM, b: civilOf(n.y, n.m, daysInMonth(n.y, n.m)), label: prettyMonth(n.y + '-' + pad2(n.m)) };
     case 'lastMonth': return { a: civilOf(lastMy, lastMm, 1), b: civilOf(lastMy, lastMm, daysInMonth(lastMy, lastMm)), label: prettyMonth(lastMy + '-' + pad2(lastMm)) };
-    case 'thisYear': return { a: civilOf(n.y, 1, 1), b: civilOf(n.y, 12, 31), label: String(n.y) };
-    case 'last12': return { a: civilOf(n.y, n.m, 1) - 0 + 0, b: n.civil, label: 'Last 12 months', a12: true };
-    case 'custom': return { a: range.a ? civilOf(...range.a.split('-').map(Number)) : -Infinity, b: range.b ? civilOf(...range.b.split('-').map(Number)) : Infinity, label: (range.a || '…') + ' → ' + (range.b || '…') };
-    default: return { a: -Infinity, b: Infinity, label: 'All time' };
+    case 'thisYear': return { a: Math.max(EPOCH, civilOf(n.y, 1, 1)), b: civilOf(n.y, 12, 31), label: String(n.y) };
+    case 'custom': return { a: range.a ? Math.max(EPOCH, civilOf(...range.a.split('-').map(Number))) : EPOCH, b: range.b ? civilOf(...range.b.split('-').map(Number)) : n.civil, label: (range.a || EPOCH_Y + '-01-01') + ' → ' + (range.b || 'today') };
+    default: return { a: EPOCH, b: n.civil, label: 'All time' };
   }
 }
-function boundsFor(range) {
-  const b = rangeBounds(range);
-  if (b.a12) { const n = nowZ(); let y = n.y, m = n.m - 11; while (m < 1) { m += 12; y--; } b.a = civilOf(y, m, 1); b.b = n.civil; }
-  return b;
-}
+/* Both bounds are always finite now — the epoch floors the start and today caps
+   the end — so week counts and month back-fill never fall back to data edges. */
+function boundsFor(range) { return rangeBounds(range); }
 function inRange(r, b) { return r.civil >= b.a && r.civil <= b.b; }
 
 /* ---------------- volume ---------------- */
@@ -632,22 +669,41 @@ function cadenceOf(dates) {
 }
 
 /* ---------------- trends ---------------- */
-function monthSeries(L, b) {
-  const byM = groupCount(L, r => r.monthKey);
-  const minsM = groupSum(L, r => r.monthKey, r => r.dur);
-  let keys = Object.keys(byM).sort();
-  if (isFinite(b.a) && isFinite(b.b)) {
-    keys = []; const A = new Date(b.a), B = new Date(b.b);
-    let y = A.getUTCFullYear(), m = A.getUTCMonth() + 1;
-    const ey = B.getUTCFullYear(), em = B.getUTCMonth() + 1;
-    let guard = 0;
-    while ((y < ey || (y === ey && m <= em)) && guard++ < 400) { keys.push(y + '-' + pad2(m)); m++; if (m > 12) { m = 1; y++; } }
+/* Lessons per calendar month of one year. Deliberately NOT range-filtered — this is
+   the headline chart and it stays put while the range chips move. */
+function monthBars(all, y) {
+  const byM = groupCount(all.filter(r => isLesson(r) && r.year === y), r => r.monthKey);
+  const n = nowZ(), out = [];
+  for (let m = 1; m <= 12; m++) {
+    const mk = y + '-' + pad2(m);
+    out.push({ label: MON[m - 1], full: prettyMonth(mk), n: byM[mk] || 0, cur: y === n.y && m === n.m });
   }
-  const series = keys.map(k => ({ mk: k, n: byM[k] || 0, mins: minsM[k] || 0 }));
-  const roll = series.map((_, i) => { const w = series.slice(Math.max(0, i - 2), i + 1); return sum(w.map(x => x.n)) / w.length; });
-  let cn = 0, cm = 0;
-  const cum = series.map(s => ({ mk: s.mk, n: (cn += s.n), h: (cm += s.mins) / 60 }));
-  return { series, roll, cum };
+  return out;
+}
+/* The last n weeks, Monday-start, ending with the week we are in. */
+function weekBars(all, n) {
+  const byW = groupCount(all.filter(isLesson), r => r.week);
+  const here = weekStartCivil(nowZ().civil), out = [];
+  for (let i = n - 1; i >= 0; i--) {
+    const c = here - i * 7 * DAY;
+    out.push({ c, label: 'W' + weekNum(c), full: 'Week of ' + prettyDate(c).slice(4), n: byW[c] || 0 });
+  }
+  return out;
+}
+/* Lessons per month across an arbitrary span — used by the client detail view. */
+function monthSpan(L) {
+  if (!L.length) return [];
+  const byM = groupCount(L, r => r.monthKey);
+  const first = L[0].civil, last = L[L.length - 1].civil;
+  let y = new Date(first).getUTCFullYear(), m = new Date(first).getUTCMonth() + 1;
+  const ey = new Date(last).getUTCFullYear(), em = new Date(last).getUTCMonth() + 1;
+  const out = []; let guard = 0;
+  while ((y < ey || (y === ey && m <= em)) && guard++ < 400) {
+    const mk = y + '-' + pad2(m);
+    out.push({ label: MON[m - 1] + (m === 1 || out.length === 0 ? " '" + String(y).slice(2) : ''), full: prettyMonth(mk), n: byM[mk] || 0 });
+    m++; if (m > 12) { m = 1; y++; }
+  }
+  return out;
 }
 function changeStats(all) {
   const L = all.filter(isLesson);
@@ -657,12 +713,12 @@ function changeStats(all) {
   const mk = (y, m) => y + '-' + pad2(m);
   const cur = mk(n.y, n.m);
   const pm = n.m === 1 ? mk(n.y - 1, 12) : mk(n.y, n.m - 1);
-  const ly = mk(n.y - 1, n.m);
   return {
-    cur, prev: pm, lastYear: ly,
-    curN: byM[cur] || 0, prevN: byM[pm] || 0, lyN: byM[ly] || 0,
+    cur, prev: pm,
+    curN: byM[cur] || 0, prevN: byM[pm] || 0,
     curH: (minsM[cur] || 0) / 60, prevH: (minsM[pm] || 0) / 60,
-    mom: pct(byM[cur] || 0, byM[pm] || 0), yoy: pct(byM[cur] || 0, byM[ly] || 0)
+    /* Nothing exists before the epoch, so a month on the boundary has no comparand. */
+    mom: pm < EPOCH_MK ? null : pct(byM[cur] || 0, byM[pm] || 0)
   };
 }
 
@@ -745,6 +801,7 @@ function ingest(items, calId, stats) {
     }
     if (SKIP_TYPES[it.eventType]) { stats.skipped++; continue; }
     if (it.start && it.start.dateTime && Date.parse(it.start.dateTime) > HORIZON()) { stats.far++; continue; }
+    if (it.start && it.start.dateTime && Date.parse(it.start.dateTime) < EPOCH - 2 * DAY) { stats.old++; continue; }
     if (!it.start || !it.start.dateTime) { stats.allDay++; if (known) known.st = 'removed'; continue; }
     let declined = false;
     if (Array.isArray(it.attendees)) for (const a of it.attendees) if (a.self && a.responseStatus === 'declined') declined = true;
@@ -767,7 +824,7 @@ async function syncAll(opts) {
   if (syncing) return;
   opts = opts || {};
   syncing = true;
-  const stats = { added: 0, updated: 0, removed: 0, allDay: 0, declined: 0, skipped: 0, far: 0, pages: 0 };
+  const stats = { added: 0, updated: 0, removed: 0, allDay: 0, declined: 0, skipped: 0, far: 0, old: 0, pages: 0 };
   try {
     for (const calId of S().calendars) {
       let token = state.tokens[calId] || null;
@@ -883,122 +940,96 @@ function emptyBox(msg, sub) {
 }
 function skeleton(h) { return '<div class="skel" style="height:' + (h || 150) + 'px"></div>'; }
 
-function svgBar(items, opts) {
+/* Clean integer axis: at most 4 gridlines, always landing on round numbers. */
+function niceTicks(max) {
+  const steps = [1, 2, 5, 10, 20, 25, 50, 100, 200, 250, 500, 1000, 2000, 5000];
+  for (const s of steps) if (max / s <= 4) return { step: s, top: Math.max(s, Math.ceil(max / s) * s) };
+  const s = Math.ceil(max / 4 / 1000) * 1000;
+  return { step: s, top: s * 4 };
+}
+
+/* THE bar/column primitive — every chart in the app draws through this.
+   The one rule that makes it readable on a phone: the drawing units are close to
+   real CSS pixels and the svg carries a min-width, so on a narrow screen the card
+   scrolls sideways instead of squeezing 11px labels down to 5px. */
+function barChart(items, opts) {
   opts = opts || {};
   if (!items.length || !items.some(i => i.n)) return emptyBox(opts.empty || 'Nothing here yet.');
-  const W = 640, H = opts.h || 190, padL = 8, padB = 30, padT = 10;
-  const max = Math.max(...items.map(i => i.n));
-  const bw = (W - padL * 2) / items.length;
-  let out = '<svg viewBox="0 0 ' + W + ' ' + H + '" style="width:100%;height:auto;display:block" role="img" aria-label="' + esc(opts.label || 'bar chart') + '">';
+  const slot = opts.slot || 30, padL = 34, padR = 12, padT = 18, padB = 24;
+  const plotH = opts.h || 148;
+  const W = padL + items.length * slot + padR, H = padT + plotH + padB;
+  const base = padT + plotH;
+  const t = niceTicks(Math.max(...items.map(i => i.n)));
+  const y = v => padT + plotH * (1 - v / t.top);
+  const bw = Math.min(24, slot - 8), rx = Math.min(4, bw / 2);
+  const showVals = items.length <= 14;
+
+  let out = '<div class="chartwrap"><svg viewBox="0 0 ' + W + ' ' + H + '" style="width:100%;min-width:' + W +
+    'px;max-width:' + Math.round(W * 1.35) + 'px;height:auto;margin:0 auto" role="img" aria-label="' + esc(opts.label || 'bar chart') + '">';
+
+  // y gridlines — solid hairlines, one step off the surface, with round tick values
+  for (let v = 0; v <= t.top; v += t.step) {
+    const gy = y(v);
+    out += '<line x1="' + padL + '" x2="' + (W - padR) + '" y1="' + gy.toFixed(1) + '" y2="' + gy.toFixed(1) +
+      '" stroke="' + (v === 0 ? '#DEE2DD' : '#EDEFEB') + '" stroke-width="1"/>' +
+      '<text x="' + (padL - 7) + '" y="' + (gy + 3.5).toFixed(1) + '" text-anchor="end" font-size="10.5" font-family="ui-monospace,monospace" fill="#767E7A">' + v + '</text>';
+  }
+  if (opts.yLabel) out += '<text x="0" y="9" font-size="10" fill="#767E7A">' + esc(opts.yLabel) + '</text>';
+
   items.forEach((it, i) => {
-    const h = max ? (H - padB - padT) * (it.n / max) : 0;
-    const x = padL + i * bw + bw * 0.16, w = bw * 0.68;
+    const cx = padL + i * slot + slot / 2, x0 = cx - bw / 2;
     const hi = opts.highlight === i;
-    out += '<rect x="' + x.toFixed(1) + '" y="' + (H - padB - h).toFixed(1) + '" width="' + w.toFixed(1) + '" height="' + Math.max(h, it.n ? 2 : 0).toFixed(1) + '" rx="2.5" fill="' + (hi ? ACCENT : ACC_SOFT) + '"/>';
-    if (it.n) out += '<text x="' + (x + w / 2).toFixed(1) + '" y="' + (H - padB - h - 4).toFixed(1) + '" text-anchor="middle" font-size="11" font-family="ui-monospace,monospace" fill="#767E7A">' + it.n + '</text>';
-    out += '<text x="' + (x + w / 2).toFixed(1) + '" y="' + (H - padB + 15) + '" text-anchor="middle" font-size="11" font-family="ui-monospace,monospace" fill="' + (hi ? '#171B19' : '#767E7A') + '">' + esc(it.label) + '</text>';
+    const fill = hi ? ACCENT : ACC_SOFT;
+    if (it.n) {
+      const yTop = y(it.n), h = base - yTop, r = Math.min(rx, h);
+      // top corners rounded, square where it meets the baseline
+      out += '<path d="M' + x0.toFixed(1) + ' ' + base + 'V' + (yTop + r).toFixed(1) +
+        'a' + r.toFixed(1) + ' ' + r.toFixed(1) + ' 0 0 1 ' + r.toFixed(1) + ' -' + r.toFixed(1) +
+        'h' + (bw - 2 * r).toFixed(1) +
+        'a' + r.toFixed(1) + ' ' + r.toFixed(1) + ' 0 0 1 ' + r.toFixed(1) + ' ' + r.toFixed(1) +
+        'V' + base + 'Z" fill="' + fill + '"><title>' + esc(it.full || it.label) + ' · ' + it.n + '</title></path>';
+      if (showVals) out += '<text x="' + cx.toFixed(1) + '" y="' + (yTop - 5).toFixed(1) + '" text-anchor="middle" font-size="11" font-family="ui-monospace,monospace" fill="' + (hi ? '#171B19' : '#3F4744') + '">' + it.n + '</text>';
+    } else {
+      out += '<rect x="' + x0.toFixed(1) + '" y="' + (base - 2) + '" width="' + bw + '" height="2" fill="#E7E9E5"><title>' + esc(it.full || it.label) + ' · 0</title></rect>';
+    }
+    out += '<text x="' + cx.toFixed(1) + '" y="' + (base + 16) + '" text-anchor="middle" font-size="11" font-family="ui-monospace,monospace" fill="' + (hi ? '#171B19' : '#767E7A') + '"' + (hi ? ' font-weight="600"' : '') + '>' + esc(it.label) + '</text>';
   });
-  return out + '</svg>';
+
+  out += '</svg></div>';
+  if (opts.xLabel) out += '<div class="xcap">' + esc(opts.xLabel) + '</div>';
+  return out;
 }
 
-function svgLine(series, roll, opts) {
-  opts = opts || {};
-  if (!series.length) return emptyBox(opts.empty || 'No months in this range.');
-  const W = 640, H = opts.h || 210, L = 6, R = 6, T = 12, B = 28;
-  const max = Math.max(1, ...series.map(s => s.n), ...(roll || []));
-  const x = i => L + (series.length === 1 ? (W - L - R) / 2 : i * (W - L - R) / (series.length - 1));
-  const y = v => T + (H - T - B) * (1 - v / max);
-  let out = '<svg viewBox="0 0 ' + W + ' ' + H + '" style="width:100%;height:auto;display:block" role="img" aria-label="' + esc(opts.label || 'line chart') + '">';
-  for (let g = 0; g <= 2; g++) { const gy = T + (H - T - B) * g / 2; out += '<line x1="' + L + '" x2="' + (W - R) + '" y1="' + gy.toFixed(1) + '" y2="' + gy.toFixed(1) + '" stroke="#EDEFEB" stroke-width="1"/>'; }
-  const area = series.map((s, i) => x(i).toFixed(1) + ',' + y(s.n).toFixed(1)).join(' ');
-  out += '<polyline points="' + x(0).toFixed(1) + ',' + (H - B) + ' ' + area + ' ' + x(series.length - 1).toFixed(1) + ',' + (H - B) + '" fill="' + ACCENT + '" opacity=".07"/>';
-  out += '<polyline points="' + area + '" fill="none" stroke="' + ACCENT + '" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>';
-  if (roll && roll.length) out += '<polyline points="' + roll.map((v, i) => x(i).toFixed(1) + ',' + y(v).toFixed(1)).join(' ') + '" fill="none" stroke="' + CLAY + '" stroke-width="1.5" stroke-dasharray="4 4" opacity=".85"/>';
-  series.forEach((s, i) => { if (series.length <= 40) out += '<circle cx="' + x(i).toFixed(1) + '" cy="' + y(s.n).toFixed(1) + '" r="2.6" fill="#fff" stroke="' + ACCENT + '" stroke-width="1.6"/>'; });
-  const step = Math.ceil(series.length / 7);
-  series.forEach((s, i) => {
-    if (i % step) return;
-    const [yy, mm] = s.mk.split('-');
-    out += '<text x="' + x(i).toFixed(1) + '" y="' + (H - 8) + '" text-anchor="middle" font-size="10.5" font-family="ui-monospace,monospace" fill="#767E7A">' + MON[+mm - 1] + (step > 2 || +mm === 1 ? ' ' + yy.slice(2) : '') + '</text>';
-  });
-  return out + '</svg>';
-}
-
+/* Weekday × hour density. Sequential: one hue, light → dark, with a scale key. */
 function svgHeat(heat, hLo, hHi) {
   const hrs = []; for (let h = hLo; h <= hHi; h++) hrs.push(h);
   let max = 0; for (const k in heat) max = Math.max(max, heat[k]);
   if (!max) return emptyBox('No lessons to map yet.');
-  const cw = 46, ch = 26, left = 40, top = 20;
+  const cw = 44, ch = 27, left = 42, top = 22;
   const W = left + hrs.length * cw + 6, H = top + 7 * ch + 6;
-  let out = '<svg viewBox="0 0 ' + W + ' ' + H + '" style="width:100%;min-width:' + Math.min(W, 520) + 'px;height:auto;display:block" role="img" aria-label="weekday by hour density">';
-  hrs.forEach((h, i) => out += '<text x="' + (left + i * cw + cw / 2) + '" y="13" text-anchor="middle" font-size="10.5" font-family="ui-monospace,monospace" fill="#767E7A">' + pad2(h) + '</text>');
+  let out = '<div class="chartwrap"><svg viewBox="0 0 ' + W + ' ' + H + '" style="width:100%;min-width:' + W + 'px;max-width:' + Math.round(W * 1.25) + 'px;height:auto;margin:0 auto" role="img" aria-label="lessons by weekday and hour">';
+  hrs.forEach((h, i) => out += '<text x="' + (left + i * cw + cw / 2) + '" y="14" text-anchor="middle" font-size="10.5" font-family="ui-monospace,monospace" fill="#767E7A">' + pad2(h) + '</text>');
   DOW_ORDER.forEach((d, r) => {
-    out += '<text x="' + (left - 7) + '" y="' + (top + r * ch + ch / 2 + 4) + '" text-anchor="end" font-size="10.5" fill="#767E7A">' + DOW[d] + '</text>';
+    out += '<text x="' + (left - 8) + '" y="' + (top + r * ch + ch / 2 + 4) + '" text-anchor="end" font-size="11" fill="#767E7A">' + DOW[d] + '</text>';
     hrs.forEach((h, i) => {
       const n = heat[d + ':' + h] || 0;
-      const o = n ? 0.14 + 0.86 * (n / max) : 0;
-      out += '<rect x="' + (left + i * cw + 1) + '" y="' + (top + r * ch + 1) + '" width="' + (cw - 3) + '" height="' + (ch - 3) + '" rx="2.5" fill="' + (n ? ACCENT : '#EDEFEB') + '" fill-opacity="' + (n ? o.toFixed(2) : 1) + '"/>';
-      if (n) out += '<text x="' + (left + i * cw + cw / 2 - 1) + '" y="' + (top + r * ch + ch / 2 + 4) + '" text-anchor="middle" font-size="10.5" font-family="ui-monospace,monospace" fill="' + (o > .55 ? '#fff' : '#3F4744') + '">' + n + '</text>';
+      const o = n ? 0.16 + 0.84 * (n / max) : 0;
+      out += '<rect x="' + (left + i * cw + 1) + '" y="' + (top + r * ch + 1) + '" width="' + (cw - 3) + '" height="' + (ch - 3) + '" rx="2.5" fill="' + (n ? ACCENT : '#EDEFEB') + '" fill-opacity="' + (n ? o.toFixed(2) : 1) + '">' +
+        '<title>' + DOW[d] + ' ' + pad2(h) + ':00 · ' + n + (n === 1 ? ' lesson' : ' lessons') + '</title></rect>';
+      if (n) out += '<text x="' + (left + i * cw + cw / 2) + '" y="' + (top + r * ch + ch / 2 + 4) + '" text-anchor="middle" font-size="10.5" font-family="ui-monospace,monospace" fill="' + (o > .55 ? '#fff' : '#3F4744') + '">' + n + '</text>';
     });
   });
-  return out + '</svg>';
-}
-
-function svgSpark(vals, w, h) {
-  w = w || 120; h = h || 26;
-  if (!vals.length) return '';
-  const max = Math.max(1, ...vals);
-  const bw = w / vals.length;
-  let out = '<svg viewBox="0 0 ' + w + ' ' + h + '" style="width:' + w + 'px;height:' + h + 'px;display:block" aria-hidden="true">';
-  vals.forEach((v, i) => {
-    const bh = Math.max(v ? 1.5 : 0, (h - 3) * (v / max));
-    out += '<rect x="' + (i * bw + bw * .18).toFixed(1) + '" y="' + (h - bh).toFixed(1) + '" width="' + (bw * .64).toFixed(1) + '" height="' + bh.toFixed(1) + '" rx="1" fill="' + ACCENT + '" opacity="' + (v ? .8 : .18) + '"/>';
-  });
-  return out + '</svg>';
-}
-
-/* The spine: one vertebra per week. Height = lessons that week.
-   Gaps show as flat discs, so breaks in teaching are visible at a glance. */
-function svgSpine(L, b) {
-  let a = isFinite(b.a) ? b.a : (L.length ? L[0].civil : nowZ().civil);
-  let z = isFinite(b.b) ? b.b : (L.length ? L[L.length - 1].civil : nowZ().civil);
-  if (!L.length && !isFinite(b.a)) return emptyBox('Nothing to show yet.', 'Sync your calendar to begin.');
-  let w0 = weekStartCivil(a), w1 = weekStartCivil(z);
-  const weeks = []; const byWeek = groupCount(L, r => r.week);
-  let guard = 0;
-  for (let c = w0; c <= w1 && guard++ < 1200; c += 7 * DAY) weeks.push({ c, n: byWeek[c] || 0 });
-  if (!weeks.length) return emptyBox('Nothing to show yet.');
-  const max = Math.max(1, ...weeks.map(w => w.n));
-  const unit = 11, gap = 3, W = weeks.length * (unit + gap), H = 74, mid = H - 14;
-  const streak = longestStreak(Object.keys(byWeek).map(Number));
-  let out = '<svg viewBox="0 0 ' + W + ' ' + H + '" style="width:100%;min-width:' + Math.min(Math.max(W, 260), 3000) + 'px;height:' + H + 'px;display:block" role="img" aria-label="Lessons per week across the selected range">';
-  out += '<line x1="0" x2="' + W + '" y1="' + (mid + 1) + '" y2="' + (mid + 1) + '" stroke="#DEE2DD" stroke-width="1"/>';
-  weeks.forEach((w, i) => {
-    const inStreak = streak.len > 1 && w.c >= streak.from && w.c <= streak.to;
-    const h = w.n ? 5 + (mid - 12) * (w.n / max) : 3;
-    const x = i * (unit + gap);
-    const delay = Math.min(i * 6, 320);
-    out += '<rect class="vert" style="transform-origin:' + (x + unit / 2).toFixed(1) + 'px ' + mid + 'px;animation-delay:' + delay + 'ms" x="' + x + '" y="' + (mid - h).toFixed(1) + '" width="' + unit + '" height="' + h.toFixed(1) + '" rx="3" fill="' + (w.n ? ACCENT : '#DEE2DD') + '" fill-opacity="' + (w.n ? (inStreak ? 1 : .48) : 1) + '"/>';
-  });
-  const firstY = new Date(weeks[0].c).getUTCFullYear();
-  let lastLabel = '';
-  weeks.forEach((w, i) => {
-    const d = new Date(w.c);
-    const lbl = MON[d.getUTCMonth()] + (d.getUTCMonth() === 0 || i === 0 ? " '" + String(d.getUTCFullYear()).slice(2) : '');
-    const show = weeks.length <= 14 ? true : (d.getUTCDate() <= 7 && (weeks.length <= 60 || d.getUTCMonth() % 3 === 0));
-    if (show && lbl !== lastLabel) {
-      out += '<text x="' + (i * (unit + gap)) + '" y="' + (H - 1) + '" font-size="9.5" font-family="ui-monospace,monospace" fill="#767E7A">' + lbl + '</text>';
-      lastLabel = lbl;
-    }
-  });
-  void firstY;
-  return out + '</svg>';
+  out += '</svg></div>';
+  out += '<div class="heatkey"><span>fewer</span>' +
+    [0.16, 0.37, 0.58, 0.79, 1].map(o => '<i style="opacity:' + o + '"></i>').join('') +
+    '<span>more · up to ' + max + '</span><span style="margin-left:auto">hour of the day across the top</span></div>';
+  return out;
 }
 
 /* ============================================================
    APP SHELL
    ============================================================ */
-const UI = { tab: 'overview', range: { preset: 'last12', a: '', b: '' }, clientKey: null,
+const UI = { tab: 'overview', range: { preset: 'thisYear', a: '', b: '' }, clientKey: null,
              sumMonth: null, sumYear: null, calMonth: null, busy: false, msg: null,
              mergePick: [], clientQuery: '', auditMonth: null, reviewMode: 'grouped', booted: false };
 let ROWS = null;
@@ -1017,11 +1048,15 @@ const ico = d => '<svg class="ico" viewBox="0 0 24 24"><path d="' + d + '"/></sv
 
 function reviewCount() { return reviewPending().length; }
 function reviewPending() { return rows().filter(r => r.cls === 'needs_review' && !r.removed && !r.future && !state.reviewed[r.id]); }
+/* Weekend events are decided one at a time, never in a name-level batch — a batch
+   would silently green-light every future weekend for that person. */
+function reviewWeekend() { return reviewPending().filter(r => r.weekend).sort((a, b) => b.s < a.s ? -1 : 1); }
+function reviewOrdinary() { return reviewPending().filter(r => !r.weekend); }
 function modeOf(a) { const c = {}; let best = null, bn = 0; for (const x of a) { c[x] = (c[x] || 0) + 1; if (c[x] > bn) { bn = c[x]; best = x; } } return best; }
 function medianOf(a) { const s = a.slice().sort((x, y) => x - y); if (!s.length) return 0; return s.length % 2 ? s[(s.length - 1) / 2] : (s[s.length / 2 - 1] + s[s.length / 2]) / 2; }
 function reviewGroups() {
   const g = {};
-  for (const r of reviewPending()) {
+  for (const r of reviewOrdinary()) {
     const k = keyOf(r.core) || r.core;
     const o = g[k] || (g[k] = { key: k, label: r.core, n: 0, dur: [], hr: [], ids: [], first: r.civil, last: r.civil, people: r.people, why: r.why });
     o.n++; o.dur.push(r.dur); o.hr.push(r.hour); o.ids.push(r.id);
@@ -1056,7 +1091,7 @@ function renderHeader() {
 }
 
 function rangeChips() {
-  const P = [['thisMonth', 'This month'], ['lastMonth', 'Last month'], ['thisYear', 'This year'], ['last12', 'Last 12 months'], ['all', 'All time'], ['custom', 'Custom']];
+  const P = [['thisMonth', 'This month'], ['lastMonth', 'Last month'], ['thisYear', 'This year'], ['all', 'All time'], ['custom', 'Custom']];
   let h = '<div class="chips">' + P.map(p => '<button class="chip" data-act="range" data-preset="' + p[0] + '" aria-pressed="' + (UI.range.preset === p[0]) + '">' + p[1] + '</button>').join('') + '</div>';
   if (UI.range.preset === 'custom') h += '<div class="row2" style="margin-top:10px"><label class="f" style="margin:0"><span class="lab">From</span><input type="date" data-act="cfrom" value="' + esc(UI.range.a) + '"></label><label class="f" style="margin:0"><span class="lab">To</span><input type="date" data-act="cto" value="' + esc(UI.range.b) + '"></label></div>';
   return h;
@@ -1066,44 +1101,73 @@ function rangeChips() {
 function viewOverview() {
   const all = rows(), b = boundsFor(UI.range);
   const L = all.filter(r => isLesson(r) && inRange(r, b));
-  const v = volume(L, b), sc = schedule(L), cl = clientTable(all, L), tr = monthSeries(L, b), ch = changeStats(all);
+  const v = volume(L, b), sc = schedule(L), cl = clientTable(all, L), ch = changeStats(all);
   const rc = reviewCount();
+  const yr = Math.max(EPOCH_Y, new Date(b.b).getUTCFullYear());
+  const mb = monthBars(all, yr), wb = weekBars(all, 12);
 
   let h = rangeChips();
-  h += '<div class="spine-wrap" style="margin-top:14px"><div class="spine-legend"><span class="eyebrow">Weeks taught</span>' +
-    '<span class="note">' + (v.streak.len > 1 ? v.streak.len + '-week streak · ' + prettyDate(v.streak.from).slice(4) + ' → ' + prettyDate(v.streak.to).slice(4) : 'no streak yet') + '</span></div>' +
-    '<div class="spine-scroll">' + svgSpine(L, b) + '</div></div>';
 
   h += '<div class="kpis">' +
     kpi('Lessons taught', v.lessons, b.label) +
     kpi('Teaching hours', fmtHrs(v.mins), round1(v.avgLen) + ' min average') +
     kpi('Active clients', cl.uniqueRange, cl.uniqueAll + ' on the books') +
-    kpi('This month', ch.curN, spanChange(ch.mom, 'vs ' + prettyMonth(ch.prev)) + ' · ' + spanChange(ch.yoy, 'vs last year')) +
+    kpi('This month', ch.curN, ch.mom === null ? 'so far' : spanChange(ch.mom, 'vs ' + prettyMonth(ch.prev))) +
     '</div>';
 
-  if (rc) h += '<div class="card" style="border-color:#EFDCAE;background:#FDFAF2;display:flex;gap:12px;align-items:center;flex-wrap:wrap">' +
-    '<div style="flex:1;min-width:180px"><b>' + rc + (rc === 1 ? ' event needs' : ' events need') + ' a decision.</b><div style="font-size:12.5px;color:var(--muted);margin-top:2px">They sit between the rules. Your answer sticks for good.</div></div>' +
-    '<button class="btn" data-act="tab" data-tab="review">Open review queue</button></div>';
-
-  h += '<div class="charts" style="margin-top:14px">';
-  h += card('Lessons per month', svgLine(tr.series, tr.roll, { label: 'lessons per month', empty: 'No lessons in this range.' }), 'dashed line = 3-month average', true);
-  h += card('Busiest day', svgBar(DOW_ORDER.map(d => ({ label: DOW[d], n: sc.byDow[d] })), { highlight: sc.busiestDow === null ? -1 : DOW_ORDER.indexOf(sc.busiestDow), label: 'lessons by weekday' }), sc.busiestDow === null ? '' : DOW[sc.busiestDow] + ' leads');
-  h += card('Busiest hour', svgBar(sc.hourBuckets.map(x => ({ label: pad2(x.h), n: x.n })), { label: 'lessons by start hour' }), sc.busiestHour === null ? '' : 'peak at ' + pad2(sc.busiestHour) + ':00');
-  h += card('When you teach', '<div class="scrollx">' + svgHeat(sc.heat, sc.hLo, sc.hHi) + '</div>', 'darker = more lessons', true);
-  h += card('Cumulative', svgLine(tr.cum.map(c => ({ mk: c.mk, n: c.n })), null, { label: 'cumulative lessons', empty: 'Nothing yet.' }), 'lessons to date');
-  h += card('Top clients', miniBoard(cl.board.slice(0, 6)), cl.board.length > 6 ? cl.board.length + ' active' : '');
+  /* ---- Volume: the two charts that answer "how much am I teaching" ---- */
+  h += band('Volume', 'how much, over time');
+  h += '<div class="charts">';
+  h += card('Lessons per month',
+    barChart(mb, { highlight: mb.findIndex(m => m.cur), yLabel: 'lessons', slot: 26,
+      label: 'lessons per month in ' + yr, xLabel: 'every month of ' + yr,
+      empty: 'No lessons recorded in ' + yr + ' yet.' }),
+    yr + ' · always shown, not filtered', true);
+  h += card('Lessons per week',
+    barChart(wb, { highlight: wb.length - 1, yLabel: 'lessons', slot: 34,
+      label: 'lessons per week over the last 12 weeks', xLabel: 'week of the year · weeks start Monday',
+      empty: 'No lessons in the last 12 weeks.' }),
+    'last 12 weeks · ' + prettyDate(wb[0].c).slice(4, -5) + ' → today', true);
   h += '</div>';
 
-  h += '<div class="card" style="margin-top:14px"><div class="chart-head"><h2>Records</h2></div>' +
-    '<div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(150px,1fr))">' +
+  /* ---- Patterns: when the teaching happens ---- */
+  h += band('Patterns', 'when you teach');
+  h += '<div class="charts">';
+  h += card('Busiest day',
+    barChart(DOW_ORDER.map(d => ({ label: DOW[d], full: DOW[d] + 's', n: sc.byDow[d] })),
+      { highlight: sc.busiestDow === null ? -1 : DOW_ORDER.indexOf(sc.busiestDow), yLabel: 'lessons', slot: 40, label: 'lessons by weekday', xLabel: 'day of the week' }),
+    sc.busiestDow === null ? '' : DOW[sc.busiestDow] + ' leads');
+  h += card('Busiest hour',
+    barChart(sc.hourBuckets.map(x => ({ label: pad2(x.h), full: pad2(x.h) + ':00 starts', n: x.n })),
+      { highlight: sc.busiestHour === null ? -1 : sc.hourBuckets.findIndex(x => x.h === sc.busiestHour), yLabel: 'lessons', slot: 34, label: 'lessons by start hour', xLabel: 'hour the lesson starts' }),
+    sc.busiestHour === null ? '' : 'peak at ' + pad2(sc.busiestHour) + ':00');
+  h += card('When you teach', svgHeat(sc.heat, sc.hLo, sc.hHi), 'weekday × hour', true);
+  h += '</div>';
+
+  /* ---- People ---- */
+  h += band('People', b.label.toLowerCase());
+  h += card('Top clients', miniBoard(cl.board.slice(0, 6)),
+    cl.board.length + (cl.board.length === 1 ? ' active' : ' active') + ' · ' + b.label);
+
+  /* ---- Records ---- */
+  h += band('Records', b.label.toLowerCase());
+  h += '<section class="card"><div class="recs">' +
     rec('Avg lessons / week', round1(v.perWeek)) +
-    rec('Longest streak', v.streak.len + (v.streak.len === 1 ? ' week' : ' weeks')) +
-    rec('Busiest day', sc.topDay ? prettyDate(+sc.topDay.key) + ' · ' + sc.topDay.n : '—') +
-    rec('Busiest week', sc.topWeek ? 'week of ' + prettyDate(+sc.topWeek.key).slice(4) + ' · ' + sc.topWeek.n : '—') +
-    rec('Busiest month', sc.topMonth ? prettyMonth(sc.topMonth.key) + ' · ' + sc.topMonth.n : '—') +
     rec('Avg lessons / client', round1(cl.avgPerClient)) +
-    '</div></div>';
+    rec('Longest streak', v.streak.len + (v.streak.len === 1 ? ' week' : ' weeks')) +
+    rec('Busiest week', sc.topWeek ? prettyDate(+sc.topWeek.key).slice(4, -5) + ' · ' + sc.topWeek.n : '—') +
+    rec('Busiest day', sc.topDay ? prettyDate(+sc.topDay.key).slice(4, -5) + ' · ' + sc.topDay.n : '—') +
+    rec('Busiest month', sc.topMonth ? prettyMonth(sc.topMonth.key) + ' · ' + sc.topMonth.n : '—') +
+    '</div></section>';
+
+  /* ---- Review nudge, last: the tab badge already carries the urgency ---- */
+  if (rc) h += '<div class="card" style="margin-top:22px;border-color:#EFDCAE;background:#FDFAF2;display:flex;gap:12px;align-items:center;flex-wrap:wrap">' +
+    '<div style="flex:1;min-width:180px"><b>' + rc + (rc === 1 ? ' event needs' : ' events need') + ' a decision.</b><div style="font-size:12.5px;color:var(--muted);margin-top:2px">They sit between the rules. Your answer sticks for good.</div></div>' +
+    '<button class="btn" data-act="tab" data-tab="review">Open review queue</button></div>';
   return h;
+}
+function band(title, note) {
+  return '<div class="band"><span class="eyebrow">' + esc(title) + '</span>' + (note ? '<span class="note">' + esc(note) + '</span>' : '') + '</div>';
 }
 function kpi(label, val, sub) {
   return '<div class="kpi"><div class="k-label">' + esc(label) + '</div><div class="k-val">' + (typeof val === 'number' ? val.toLocaleString() : esc(val)) + '</div><div class="k-sub">' + (sub || '') + '</div></div>';
@@ -1115,7 +1179,7 @@ function spanChange(p, tail) {
 function card(title, body, note, wide) {
   return '<section class="card' + (wide ? ' wide' : '') + '"><div class="chart-head"><h2>' + esc(title) + '</h2>' + (note ? '<span class="note">' + note + '</span>' : '') + '</div>' + body + '</section>';
 }
-function rec(l, v) { return '<div><div class="eyebrow">' + esc(l) + '</div><div class="num" style="font-size:16px;margin-top:3px">' + esc(String(v)) + '</div></div>'; }
+function rec(l, v) { return '<div class="r"><span class="l">' + esc(l) + '</span><span class="v">' + esc(String(v)) + '</span></div>'; }
 function miniBoard(list) {
   if (!list.length) return emptyBox('No clients in this range.');
   const max = list[0].n;
@@ -1177,8 +1241,9 @@ function newVsRet(nvr) {
   nvr.forEach((m, i) => {
     const x = L + i * bw + bw * .18, w = bw * .64;
     const hR = (H - T - B) * (m.rt / max), hN = (H - T - B) * (m.nw / max);
-    out += '<rect x="' + x.toFixed(1) + '" y="' + (H - B - hR).toFixed(1) + '" width="' + w.toFixed(1) + '" height="' + hR.toFixed(1) + '" rx="2" fill="' + ACC_SOFT + '"/>';
-    out += '<rect x="' + x.toFixed(1) + '" y="' + (H - B - hR - hN).toFixed(1) + '" width="' + w.toFixed(1) + '" height="' + hN.toFixed(1) + '" rx="2" fill="' + GREEN + '"/>';
+    out += '<rect x="' + x.toFixed(1) + '" y="' + (H - B - hR).toFixed(1) + '" width="' + w.toFixed(1) + '" height="' + hR.toFixed(1) + '" rx="2" fill="' + ACC_SOFT + '"><title>' + prettyMonth(m.mk) + ' · ' + m.rt + ' returning</title></rect>';
+    /* 2px surface gap does the separating between the stacked segments, not a stroke */
+    out += '<rect x="' + x.toFixed(1) + '" y="' + (H - B - hR - hN - 2).toFixed(1) + '" width="' + w.toFixed(1) + '" height="' + Math.max(0, hN).toFixed(1) + '" rx="2" fill="' + GREEN + '"><title>' + prettyMonth(m.mk) + ' · ' + m.nw + ' new</title></rect>';
   });
   const step = Math.ceil(nvr.length / 8);
   nvr.forEach((m, i) => { if (i % step) return; const mm = +m.mk.split('-')[1]; out += '<text x="' + (L + i * bw + bw / 2).toFixed(1) + '" y="' + (H - 9) + '" text-anchor="middle" font-size="10.5" font-family="ui-monospace,monospace" fill="#767E7A">' + MON[mm - 1] + '</text>'; });
@@ -1195,8 +1260,6 @@ function viewClientDetail(key) {
   const cad = cadenceOf(mine.map(r => r.civil));
   const first = mine[0].civil, last = mine[mine.length - 1].civil;
   const today = nowZ().civil;
-  const byM = groupCount(mine, r => r.monthKey);
-  const mk = []; { let y = new Date(first).getUTCFullYear(), m = new Date(first).getUTCMonth() + 1; const ey = new Date(last).getUTCFullYear(), em = new Date(last).getUTCMonth() + 1; let g = 0; while ((y < ey || (y === ey && m <= em)) && g++ < 200) { mk.push(y + '-' + pad2(m)); m++; if (m > 12) { m = 1; y++; } } }
 
   let h = '<button class="btn sm ghost" data-act="clients" style="margin-bottom:12px">← All clients</button>';
   h += '<h1 style="margin-bottom:2px">' + esc(disp) + '</h1><div class="mono-sm" style="margin-bottom:14px">' + esc(key) + '</div>';
@@ -1206,7 +1269,7 @@ function viewClientDetail(key) {
     kpi('Cadence', cad ? Math.round(cad) + 'd' : '—', 'between lessons') +
     kpi('Last seen', Math.round((today - last) / DAY) + 'd', 'ago') + '</div>';
   h += '<section class="card"><div class="chart-head"><h2>Rhythm</h2><span class="note">' + keyOfCivil(first) + ' → ' + keyOfCivil(last) + '</span></div>' +
-    svgLine(mk.map(k => ({ mk: k, n: byM[k] || 0 })), null, { label: 'lessons per month', h: 170 }) + '</section>';
+    barChart(monthSpan(mine), { label: 'lessons per month with ' + disp, yLabel: 'lessons', slot: 34, xLabel: 'month', h: 130 }) + '</section>';
   h += '<section class="card"><div class="chart-head"><h2>Every lesson</h2><span class="note">' + mine.length + '</span></div><div class="scrollx"><table class="tbl"><thead><tr><th>Date</th><th class="n">Start</th><th class="n">Min</th><th>Title</th></tr></thead><tbody>' +
     mine.slice().reverse().map(r => '<tr><td class="num" style="font-size:12.5px">' + prettyDate(r.civil) + '</td><td class="n">' + r.z.hhmm + '</td><td class="n">' + Math.round(r.dur) + '</td><td>' + esc(r.title) + (r.group ? ' <span class="pill group">duo</span>' : '') + '</td></tr>').join('') +
     '</tbody></table></div><button class="btn sm" style="margin-top:12px" data-act="exportClient" data-key="' + esc(key) + '">Download CSV</button></section>';
@@ -1252,20 +1315,32 @@ function viewCalendar() {
 /* ---------------- Review ---------------- */
 function viewReview() {
   const all = rows();
-  const pending = reviewPending();
+  const wknd = reviewWeekend();
+  const pending = reviewOrdinary();
   const groups = reviewGroups();
   const up = upcoming();
   const recent = all.filter(r => state.overrides[r.id]).sort((a, b) => b.s < a.s ? -1 : 1).slice(0, 40);
   const grouped = UI.reviewMode !== 'single';
 
-  let h = '<h1 style="margin-bottom:4px">Review queue</h1><p style="color:var(--muted);font-size:13.5px;margin:0 0 14px;line-height:1.55">These sit between the rules. Decide once per name and every event with that name follows — past and future.</p>';
+  let h = '<h1 style="margin-bottom:4px">Review queue</h1><p style="color:var(--muted);font-size:13.5px;margin:0 0 14px;line-height:1.55">These sit between the rules. Decide once per name and every event with that name follows — past and future. History starts January ' + EPOCH_Y + '.</p>';
+
+  /* Weekends first — the likeliest mistakes, one at a time. */
+  if (wknd.length) {
+    h += '<section class="card" style="border-color:#EFDCAE;background:#FDFAF2;margin-bottom:14px">' +
+      '<div class="chart-head"><h2>Weekend lessons</h2><span class="note">' + wknd.length + ' to check</span></div>' +
+      '<p style="font-size:13px;color:var(--ink-2);margin:0 0 6px;line-height:1.55">These pass every rule but fall on a Saturday or Sunday, when you normally do not teach. Decided one at a time — say yes and that person is added to your clients, so their later weekends count without asking.</p>' +
+      wknd.slice(0, 60).map(r => revRow(r, true)).join('') +
+      (wknd.length > 60 ? '<div class="mono-sm" style="margin-top:10px">Showing 60 of ' + wknd.length + '.</div>' : '') +
+      '</section>';
+  }
+
   if (up) h += '<div class="mono-sm" style="margin-bottom:12px">' + up + ' lesson' + (up === 1 ? '' : 's') + ' scheduled ahead of today are waiting, not counted, and not shown here.</div>';
 
   h += '<div class="chips" style="margin-bottom:12px">' +
     '<button class="chip" data-act="revMode" data-m="grouped" aria-pressed="' + grouped + '">By name (' + groups.length + ')</button>' +
     '<button class="chip" data-act="revMode" data-m="single" aria-pressed="' + !grouped + '">One by one (' + pending.length + ')</button></div>';
 
-  if (!pending.length) h += '<section class="card">' + emptyBox('Nothing waiting.', 'Every past event has a clear verdict.') + '</section>';
+  if (!pending.length) h += '<section class="card">' + emptyBox(wknd.length ? 'Nothing else waiting.' : 'Nothing waiting.', 'Every past event has a clear verdict.') + '</section>';
   else if (grouped) {
     const show = groups.slice(0, 80);
     h += '<section class="card">' + show.map(gRow).join('') + '</section>';
@@ -1273,7 +1348,7 @@ function viewReview() {
     else h += '<div class="mono-sm" style="margin-top:10px">' + groups.length + ' names · ' + pending.length + ' events</div>';
   } else {
     const show = pending.sort((a, b) => b.s < a.s ? -1 : 1).slice(0, 120);
-    h += '<section class="card">' + show.map(revRow).join('') + '</section>';
+    h += '<section class="card">' + show.map(r => revRow(r)).join('') + '</section>';
     if (pending.length > show.length) h += '<div class="mono-sm" style="margin-top:10px">Showing 120 of ' + pending.length + '. Try "By name" to clear them faster.</div>';
   }
 
@@ -1293,10 +1368,13 @@ function gRow(g) {
     '<div class="acts"><button class="btn sm yes" data-act="gmark" data-key="' + esc(g.key) + '" data-cls="lesson">All lessons</button>' +
     '<button class="btn sm no" data-act="gmark" data-key="' + esc(g.key) + '" data-cls="not_lesson">None are</button></div></div>';
 }
-function revRow(r) {
-  return '<div class="rev"><div class="who"><div class="t">' + esc(r.title) + '</div>' +
+function revRow(r, flagWeekend) {
+  /* On a weekend row the meta line above already says day, time and length, so the
+     full checklist would just repeat itself — the pill carries the reason. */
+  return '<div class="rev"><div class="who"><div class="t">' + esc(r.title) +
+    (flagWeekend ? ' <span class="pill review">' + DOW[r.dow] + '</span>' : '') + '</div>' +
     '<div class="m">' + prettyDate(r.civil) + ' · ' + r.z.hhmm + ' · ' + Math.round(r.dur) + ' min</div>' +
-    '<div class="r">' + r.why.map(esc).join(' &nbsp;·&nbsp; ') + '</div></div>' +
+    (flagWeekend ? '' : '<div class="r">' + r.why.map(esc).join(' &nbsp;·&nbsp; ') + '</div>') + '</div>' +
     '<div class="acts"><button class="btn sm yes" data-act="mark" data-id="' + esc(r.id) + '" data-cls="lesson">Lesson</button>' +
     '<button class="btn sm no" data-act="mark" data-id="' + esc(r.id) + '" data-cls="not_lesson">Not</button></div></div>';
 }
@@ -1320,29 +1398,27 @@ function monthSummary(mk) {
   const per = {}; for (const r of L) for (const k of r.keys) per[k] = (per[k] || { n: 0, mins: 0, k: k }), per[k].n++, per[k].mins += r.dur;
   const top = Object.values(per).sort((a, b) => b.n - a.n).slice(0, 5);
   const mins = sum(L.map(r => r.dur)), pmins = sum(P.map(r => r.dur));
+  const cmp = pmk >= EPOCH_MK;                        // no comparand before the epoch
   return { mk, pmk, L, lessons: L.length, mins, clients: keys.length, newClients: nw, lost, top,
-           busiestDow: L.length ? byDow.indexOf(Math.max(...byDow)) : null,
-           prevLessons: P.length, prevMins: pmins, dLessons: pct(L.length, P.length), dHours: pct(mins, pmins) };
+           busiestDow: L.length ? byDow.indexOf(Math.max(...byDow)) : null, cmp,
+           prevLessons: P.length, prevMins: pmins,
+           dLessons: cmp ? pct(L.length, P.length) : null, dHours: cmp ? pct(mins, pmins) : null };
 }
 function yearSummary(y) {
   const all = rows();
   const L = all.filter(r => isLesson(r) && r.year === y);
-  const P = all.filter(r => isLesson(r) && r.year === y - 1);
   const months = []; for (let m = 1; m <= 12; m++) { const mk = y + '-' + pad2(m); const rs = L.filter(r => r.monthKey === mk); months.push({ mk, n: rs.length, mins: sum(rs.map(r => r.dur)), clients: uniq([].concat(...rs.map(r => r.keys))).length }); }
   const active = months.filter(m => m.n);
   const keys = uniq([].concat(...L.map(r => r.keys)));
-  const pkeys = uniq([].concat(...P.map(r => r.keys)));
   const per = {}; for (const r of L) for (const k of r.keys) per[k] = (per[k] || { n: 0, mins: 0, k: k }), per[k].n++, per[k].mins += r.dur;
   const roster = Object.values(per).sort((a, b) => b.n - a.n);
   const repeat = roster.filter(c => c.n >= 2).length;
-  const carried = keys.filter(k => pkeys.includes(k)).length;
   const mins = sum(L.map(r => r.dur));
   return { y, L, lessons: L.length, mins, months, roster, keys,
            best: active.length ? active.reduce((a, c) => c.n > a.n ? c : a) : null,
            worst: active.length ? active.reduce((a, c) => c.n < a.n ? c : a) : null,
            repeatRate: roster.length ? repeat / roster.length * 100 : 0,
-           carryRate: pkeys.length ? carried / pkeys.length * 100 : null,
-           prevLessons: P.length, dLessons: pct(L.length, P.length) };
+           perMonth: active.length ? L.length / active.length : 0 };
 }
 
 function viewSummaries() {
@@ -1357,8 +1433,8 @@ function viewSummaries() {
   let h = '<section class="card"><div class="chart-head"><h2>Monthly summary</h2>' +
     '<span class="note"><input type="month" data-act="sumMonth" value="' + esc(UI.sumMonth) + '" style="width:auto;padding:3px 7px;font-size:12px"></span></div>' +
     '<div class="kpis" style="margin:0 0 14px">' +
-    kpi('Lessons', S1.lessons, spanChange(S1.dLessons, 'vs ' + prettyMonth(S1.pmk))) +
-    kpi('Hours', fmtHrs(S1.mins), spanChange(S1.dHours, 'vs prev')) +
+    kpi('Lessons', S1.lessons, S1.cmp ? spanChange(S1.dLessons, 'vs ' + prettyMonth(S1.pmk)) : 'first month on record') +
+    kpi('Hours', fmtHrs(S1.mins), S1.cmp ? spanChange(S1.dHours, 'vs prev') : '—') +
     kpi('Clients', S1.clients, S1.newClients.length + ' new · ' + S1.lost.length + ' lapsed') +
     kpi('Busiest day', S1.busiestDow === null ? '—' : DOW[S1.busiestDow], 'most lessons') + '</div>' +
     (S1.top.length ? '<table class="tbl"><thead><tr><th>Top clients</th><th class="n">Lessons</th><th class="n">Hours</th></tr></thead><tbody>' +
@@ -1370,12 +1446,12 @@ function viewSummaries() {
   h += '<section class="card"><div class="chart-head"><h2>Yearly summary</h2><span class="note"><select data-act="sumYear" style="width:auto;padding:3px 7px;font-size:12px">' +
     yrs.map(v => '<option value="' + v + '"' + (+UI.sumYear === v ? ' selected' : '') + '>' + v + '</option>').join('') + '</select></span></div>' +
     '<div class="kpis" style="margin:0 0 14px">' +
-    kpi('Lessons', Y.lessons, spanChange(Y.dLessons, 'vs ' + (Y.y - 1))) +
+    kpi('Lessons', Y.lessons, 'in ' + Y.y) +
     kpi('Hours', fmtHrs(Y.mins), round1(Y.lessons ? Y.mins / Y.lessons : 0) + ' min average') +
     kpi('Clients', Y.roster.length, Math.round(Y.repeatRate) + '% came back') +
-    kpi('Kept from ' + (Y.y - 1), Y.carryRate === null ? '—' : Math.round(Y.carryRate) + '%', 'of last year\'s clients') + '</div>' +
-    svgBar(Y.months.map(m => ({ label: MON[+m.mk.split('-')[1] - 1][0], n: m.n })), { label: 'lessons by month' }) +
-    '<div class="grid" style="grid-template-columns:1fr 1fr;margin-top:12px">' +
+    kpi('Lessons / month', round1(Y.perMonth), 'across active months') + '</div>' +
+    barChart(Y.months.map(m => ({ label: MON[+m.mk.split('-')[1] - 1], n: m.n })), { label: 'lessons by month in ' + Y.y, yLabel: 'lessons', slot: 34 }) +
+    '<div class="grid" style="grid-template-columns:minmax(0,1fr) minmax(0,1fr);margin-top:12px">' +
     rec('Best month', Y.best ? prettyMonth(Y.best.mk) + ' · ' + Y.best.n : '—') +
     rec('Quietest month', Y.worst ? prettyMonth(Y.worst.mk) + ' · ' + Y.worst.n : '—') + '</div>' +
     (Y.roster.length ? '<div class="scrollx" style="margin-top:14px"><table class="tbl"><thead><tr><th>Roster</th><th class="n">Lessons</th><th class="n">Hours</th></tr></thead><tbody>' +
@@ -1494,7 +1570,9 @@ function viewSettings() {
     '<li>Else if the title is blocked, or contains a blocked word, it is not a lesson.</li>' +
     '<li>Else it is scored on three checks: starts between <b>' + m2s(s.startMin) + '</b> and <b>' + m2s(s.endMin) + '</b>; runs <b>' + s.minDur + '</b>–<b>' + s.maxDur + '</b> minutes; title reads like a name (at most <b>' + s.maxWords + '</b> words, under <b>' + s.maxTitleLen + '</b> characters, no digits).</li>' +
     '<li>Three checks pass → lesson. Two pass → review queue. Fewer → not a lesson.</li>' +
+    '<li>A Saturday or Sunday event that would otherwise pass goes to the top of the review queue instead, one at a time. Say yes once and that person joins your client list, so their later weekends count without asking.</li>' +
     '<li>All-day events, events you declined, and events cancelled in Google are never counted.</li>' +
+    '<li>Studio only looks at January ' + EPOCH_Y + ' onwards. Anything earlier is ignored everywhere — counts, charts, exports and this queue.</li>' +
     '</ol></div>' +
     '<div class="card" style="margin-top:12px"><div class="row2">' +
     fld('Window opens', 'text', m2s(s.startMin), 'setStart', '24-hour, e.g. 17:00') +
@@ -1565,6 +1643,8 @@ function viewSetup() {
 }
 
 /* ---------------- render ---------------- */
+/* #view is the scroll container, not the window. */
+function topOut() { const v = $('#view'); if (v) v.scrollTop = 0; }
 function render() {
   renderNav(); renderHeader();
   const v = $('#view');
@@ -1609,7 +1689,7 @@ async function doSync(interactive) {
     const st = await syncAll();
     invalidate();
     UI.msg = null; UI.busy = false;
-    toast(st.added + ' new · ' + st.updated + ' updated' + (st.removed ? ' · ' + st.removed + ' removed' : '') + (st.far ? ' · ' + st.far + ' far-future skipped' : ''));
+    toast(st.added + ' new · ' + st.updated + ' updated' + (st.removed ? ' · ' + st.removed + ' removed' : '') + (st.far ? ' · ' + st.far + ' far-future skipped' : '') + (st.old ? ' · ' + st.old + ' before ' + EPOCH_Y + ' skipped' : ''));
     if (S().driveOn) driveBackup().catch(() => {});
     render();
   } catch (e) {
@@ -1635,7 +1715,7 @@ document.addEventListener('click', async ev => {
   const a = el.dataset.act;
   const stop = () => ev.preventDefault();
   switch (a) {
-    case 'tab': stop(); UI.tab = el.dataset.tab; UI.clientKey = null; render(); window.scrollTo(0, 0); break;
+    case 'tab': stop(); UI.tab = el.dataset.tab; UI.clientKey = null; render(); topOut(); break;
     case 'range': stop(); UI.range.preset = el.dataset.preset; render(); break;
     case 'sync': stop(); doSync(true); break;
     case 'connect': case 'connectSync': stop();
@@ -1657,7 +1737,7 @@ document.addEventListener('click', async ev => {
       toast(g.n + ' events titled "' + g.label + '" ' + (el.dataset.cls === 'lesson' ? 'now count as lessons' : 'no longer count'), 3400); break; }
     case 'mark': stop(); markEvent(el.dataset.id, el.dataset.cls); break;
     case 'unmark': stop(); delete state.overrides[el.dataset.id]; delete state.reviewed[el.dataset.id]; save(); invalidate(); render(); break;
-    case 'client': stop(); UI.tab = 'clients'; UI.clientKey = el.dataset.key; render(); window.scrollTo(0, 0); break;
+    case 'client': stop(); UI.tab = 'clients'; UI.clientKey = el.dataset.key; render(); topOut(); break;
     case 'clients': stop(); UI.clientKey = null; render(); break;
     case 'pick': { const k = el.dataset.key, i = UI.mergePick.indexOf(k);
       if (i >= 0) UI.mergePick.splice(i, 1); else UI.mergePick.push(k);
