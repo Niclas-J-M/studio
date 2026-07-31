@@ -1,0 +1,1710 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light">
+<title>Studio — teaching analytics</title>
+<style>
+:root{
+  --paper:#F3F4F1; --surface:#FFFFFF; --sunk:#EDEFEB;
+  --ink:#171B19; --ink-2:#3F4744; --muted:#767E7A; --rule:#DEE2DD;
+  --spring-blue:#2D5F8B; --spring-red:#B8412C; --spring-yellow:#C08A16; --spring-green:#4C7A5C;
+  --accent:var(--spring-blue); --accent-soft:#E4ECF3;
+  --warn:#B8412C; --warn-soft:#F6E7E3;
+  --r:5px;
+  --display:"Iowan Old Style","Charter","Palatino Linotype",Palatino,Georgia,serif;
+  --sans:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+  --mono:ui-monospace,"SF Mono","Menlo","Roboto Mono","Consolas",monospace;
+  --pad:20px;
+}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0}
+body{background:var(--paper);color:var(--ink);font-family:var(--sans);font-size:15px;line-height:1.5;-webkit-font-smoothing:antialiased;-webkit-text-size-adjust:100%}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer;background:none;border:none;padding:0}
+a{color:var(--accent)}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px;border-radius:3px}
+.num{font-family:var(--mono);font-variant-numeric:tabular-nums;letter-spacing:-.02em}
+h1,h2,h3{font-family:var(--display);font-weight:600;letter-spacing:-.01em;margin:0}
+h1{font-size:26px}
+h2{font-size:19px}
+h3{font-size:15px}
+.eyebrow{font-size:10.5px;letter-spacing:.13em;text-transform:uppercase;color:var(--muted);font-weight:600}
+
+/* ---------- shell ---------- */
+#shell{display:flex;min-height:100vh}
+#rail{display:none}
+#main{flex:1;min-width:0;max-width:1180px;margin:0 auto;width:100%}
+header#top{position:sticky;top:0;z-index:40;background:rgba(243,244,241,.92);backdrop-filter:blur(10px);border-bottom:1px solid var(--rule)}
+.tophead{display:flex;align-items:center;gap:12px;padding:10px var(--pad)}
+.brandmark{width:22px;height:22px;flex:none}
+.brandtext{font-family:var(--display);font-size:17px;font-weight:600}
+.sync-state{margin-left:auto;display:flex;align-items:center;gap:10px;min-width:0}
+.sync-txt{font-size:11.5px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.btn{border:1px solid var(--rule);background:var(--surface);border-radius:var(--r);padding:7px 12px;font-size:13px;font-weight:500;color:var(--ink-2);transition:background .12s,border-color .12s}
+.btn:hover{border-color:var(--ink-2)}
+.btn:disabled{opacity:.45;cursor:default}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:#fff}
+.btn.primary:hover{background:#25506f}
+.btn.danger{color:var(--warn);border-color:#E2C7C0}
+.btn.sm{padding:4px 9px;font-size:12px}
+.btn.ghost{border-color:transparent;background:transparent}
+main#view{padding:var(--pad) var(--pad) 96px}
+@media(min-width:900px){
+  :root{--pad:28px}
+  main#view{padding-bottom:48px}
+  #rail{display:flex;flex-direction:column;gap:2px;width:186px;flex:none;padding:16px 12px;border-right:1px solid var(--rule);position:sticky;top:0;height:100vh}
+  #tabbar{display:none!important}
+}
+.railitem{display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:var(--r);font-size:13.5px;color:var(--ink-2);text-align:left;width:100%}
+.railitem:hover{background:var(--sunk)}
+.railitem[aria-current="page"]{background:var(--accent-soft);color:var(--accent);font-weight:600}
+.railitem .badge{margin-left:auto}
+@media(min-width:900px){.hide-lg{display:none!important}}
+.badge{background:var(--warn);color:#fff;font-size:10px;font-weight:700;border-radius:99px;padding:1px 6px;font-family:var(--mono)}
+#tabbar{position:fixed;bottom:0;left:0;right:0;z-index:50;display:flex;background:rgba(255,255,255,.96);backdrop-filter:blur(10px);border-top:1px solid var(--rule);padding:4px 2px calc(4px + env(safe-area-inset-bottom))}
+.tab{flex:1;display:flex;flex-direction:column;align-items:center;gap:2px;padding:5px 1px;color:var(--muted);font-size:9.5px;letter-spacing:.01em;position:relative}
+.tab[aria-current="page"]{color:var(--accent)}
+.tab .dot{position:absolute;top:2px;right:calc(50% - 17px);width:7px;height:7px;border-radius:99px;background:var(--warn)}
+svg.ico{width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+
+/* ---------- cards ---------- */
+.card{background:var(--surface);border:1px solid var(--rule);border-radius:var(--r);padding:16px}
+.card + .card{margin-top:14px}
+.grid{display:grid;gap:14px}
+.kpis{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin:14px 0}
+@media(min-width:760px){.kpis{grid-template-columns:repeat(4,1fr);gap:14px}}
+.kpi{background:var(--surface);border:1px solid var(--rule);border-radius:var(--r);padding:13px 14px}
+.kpi .k-label{font-size:10.5px;letter-spacing:.11em;text-transform:uppercase;color:var(--muted);font-weight:600}
+.kpi .k-val{font-family:var(--mono);font-size:27px;font-weight:500;letter-spacing:-.045em;margin-top:5px;line-height:1.1}
+.kpi .k-sub{font-size:11.5px;color:var(--muted);margin-top:3px}
+.up{color:var(--spring-green)} .down{color:var(--warn)}
+.charts{display:grid;gap:14px}
+.charts .card + .card{margin-top:0}
+@media(min-width:860px){.charts{grid-template-columns:1fr 1fr}.charts .wide{grid-column:1/-1}}
+.chart-head{display:flex;align-items:baseline;gap:8px;margin-bottom:12px}
+.chart-head .note{margin-left:auto;font-size:11px;color:var(--muted)}
+.empty{padding:26px 12px;text-align:center;color:var(--muted);font-size:13px;line-height:1.6}
+.skel{background:linear-gradient(90deg,var(--sunk),#F7F8F6,var(--sunk));background-size:200% 100%;animation:sh 1.3s linear infinite;border-radius:3px}
+@keyframes sh{to{background-position:-200% 0}}
+
+/* ---------- range chips ---------- */
+.chips{display:flex;gap:6px;overflow-x:auto;padding-bottom:2px;-webkit-overflow-scrolling:touch;scrollbar-width:none}
+.chips::-webkit-scrollbar{display:none}
+.chip{border:1px solid var(--rule);background:var(--surface);border-radius:99px;padding:5px 12px;font-size:12.5px;white-space:nowrap;color:var(--ink-2)}
+.chip[aria-pressed="true"]{background:var(--ink);border-color:var(--ink);color:#fff}
+
+/* ---------- the spine ---------- */
+.spine-wrap{background:var(--surface);border:1px solid var(--rule);border-radius:var(--r);padding:14px 14px 10px}
+.spine-legend{display:flex;align-items:baseline;gap:10px;margin-bottom:9px;flex-wrap:wrap}
+.spine-legend .note{margin-left:auto;font-size:11px;color:var(--muted);font-family:var(--mono)}
+.spine-scroll{overflow-x:auto;-webkit-overflow-scrolling:touch;scrollbar-width:none}
+.spine-scroll::-webkit-scrollbar{display:none}
+.vert{transition:opacity .3s ease}
+@media(prefers-reduced-motion:no-preference){
+  .vert{animation:rise .45s cubic-bezier(.2,.7,.3,1) both}
+  @keyframes rise{from{transform:scaleY(.15);opacity:0}to{transform:scaleY(1);opacity:1}}
+}
+
+/* ---------- tables ---------- */
+.tbl{width:100%;border-collapse:collapse;font-size:13.5px}
+.tbl th{text-align:left;font-size:10.5px;letter-spacing:.09em;text-transform:uppercase;color:var(--muted);font-weight:600;padding:7px 8px;border-bottom:1px solid var(--rule);white-space:nowrap}
+.tbl td{padding:9px 8px;border-bottom:1px solid var(--rule);vertical-align:middle}
+.tbl tr:last-child td{border-bottom:none}
+.tbl td.n,.tbl th.n{text-align:right;font-family:var(--mono);font-variant-numeric:tabular-nums}
+.tbl tbody tr.click{cursor:pointer}
+.tbl tbody tr.click:hover{background:var(--sunk)}
+.scrollx{overflow-x:auto;-webkit-overflow-scrolling:touch;margin:0 -4px;padding:0 4px}
+.pill{display:inline-block;font-size:10.5px;padding:1px 7px;border-radius:99px;border:1px solid var(--rule);color:var(--muted);white-space:nowrap}
+.pill.lesson{background:var(--accent-soft);border-color:#CFDEEA;color:var(--accent)}
+.pill.review{background:#FBF2DF;border-color:#EFDCAE;color:#8A6410}
+.pill.no{background:var(--sunk)}
+.pill.gone{background:var(--warn-soft);border-color:#E9CFC8;color:var(--warn)}
+.pill.group{background:#E9F1EB;border-color:#CFE0D4;color:var(--spring-green)}
+
+/* ---------- forms ---------- */
+label.f{display:block;margin-bottom:14px}
+label.f .lab{display:block;font-size:12px;font-weight:600;color:var(--ink-2);margin-bottom:5px}
+label.f .hint{display:block;font-size:11.5px;color:var(--muted);margin-top:4px;line-height:1.45}
+input[type=text],input[type=number],input[type=date],select,textarea{width:100%;border:1px solid var(--rule);background:var(--surface);border-radius:var(--r);padding:8px 10px;font-size:14px}
+textarea{min-height:100px;font-family:var(--mono);font-size:12.5px;line-height:1.6;resize:vertical}
+input[type=checkbox]{width:16px;height:16px;accent-color:var(--accent);margin:0}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.inline{display:flex;align-items:center;gap:9px;margin-bottom:9px;font-size:13.5px}
+.sect{margin-top:26px}
+.sect:first-child{margin-top:0}
+.sect > h2{margin-bottom:4px}
+.sect > .sub{color:var(--muted);font-size:12.5px;margin:0 0 12px;line-height:1.5}
+.rulebox{background:var(--sunk);border-radius:var(--r);padding:13px 15px;font-size:13px;line-height:1.65;color:var(--ink-2)}
+.rulebox b{font-family:var(--mono);font-weight:600;color:var(--ink);font-size:12.5px}
+.rulebox ol{margin:8px 0 0;padding-left:19px}
+.rulebox li{margin-bottom:5px}
+
+/* ---------- review ---------- */
+.rev{display:flex;gap:12px;align-items:center;padding:13px 0;border-bottom:1px solid var(--rule)}
+.rev:last-child{border-bottom:none}
+.rev .who{min-width:0;flex:1}
+.rev .t{font-weight:600;font-size:15px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.rev .m{font-size:11.5px;color:var(--muted);font-family:var(--mono);margin-top:2px}
+.rev .r{font-size:11.5px;color:var(--muted);margin-top:3px;line-height:1.4}
+.rev .acts{display:flex;gap:6px;flex:none}
+.yes{border-color:#BBD3C4;color:var(--spring-green)}
+.no{border-color:#E2C7C0;color:var(--warn)}
+
+/* ---------- calendar grid ---------- */
+.cal{display:grid;grid-template-columns:repeat(7,1fr);gap:3px}
+.cal .dow{text-align:center;font-size:10px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);font-weight:600;padding-bottom:4px}
+.cell{aspect-ratio:1;border-radius:3px;background:var(--sunk);display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:11px;position:relative;border:1px solid transparent}
+.cell.off{background:transparent}
+.cell.has{background:var(--accent-soft);border-color:#CFDEEA;cursor:pointer}
+.cell .d{font-family:var(--mono);font-size:11px;color:var(--ink-2)}
+.cell .c{font-family:var(--mono);font-size:12.5px;font-weight:600;color:var(--accent);line-height:1}
+.cell.today{outline:1.5px solid var(--ink);outline-offset:-1.5px}
+
+/* ---------- misc ---------- */
+.toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(74px + env(safe-area-inset-bottom));background:var(--ink);color:#fff;padding:9px 16px;border-radius:99px;font-size:13px;z-index:200;box-shadow:0 6px 22px rgba(0,0,0,.2);max-width:88vw;text-align:center}
+@media(min-width:900px){.toast{bottom:26px}}
+.bar{height:5px;background:var(--sunk);border-radius:99px;overflow:hidden;margin-top:10px}
+.bar > i{display:block;height:100%;background:var(--accent);transition:width .2s}
+.setup{max-width:620px;margin:0 auto;padding:8px 0 40px}
+.step{border-left:2px solid var(--rule);padding:0 0 22px 18px;position:relative}
+.step:last-child{padding-bottom:0}
+.step::before{content:attr(data-n);position:absolute;left:-11px;top:0;width:20px;height:20px;border-radius:99px;background:var(--ink);color:#fff;font-family:var(--mono);font-size:11px;display:flex;align-items:center;justify-content:center}
+.step h3{margin-bottom:5px}
+.step p{margin:0 0 8px;font-size:13.5px;color:var(--ink-2);line-height:1.6}
+code{font-family:var(--mono);font-size:12px;background:var(--sunk);padding:1.5px 5px;border-radius:3px;word-break:break-all}
+.stack{display:flex;flex-direction:column;gap:9px}
+.wrapchips{display:flex;flex-wrap:wrap;gap:6px}
+.tagx{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--rule);background:var(--surface);border-radius:99px;padding:3px 5px 3px 11px;font-size:12.5px}
+.tagx button{color:var(--muted);font-size:15px;line-height:1;padding:0 3px}
+.tagx button:hover{color:var(--warn)}
+.split{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.grow{flex:1;min-width:150px}
+hr.rule{border:none;border-top:1px solid var(--rule);margin:18px 0}
+.foot{font-size:11.5px;color:var(--muted);line-height:1.6;margin-top:22px}
+.mono-sm{font-family:var(--mono);font-size:11.5px;color:var(--muted)}
+</style>
+</head>
+<body>
+<div id="shell">
+  <nav id="rail" aria-label="Sections"></nav>
+  <div id="main">
+    <header id="top"></header>
+    <main id="view"></main>
+  </div>
+</div>
+<nav id="tabbar" aria-label="Sections"></nav>
+<script src="https://accounts.google.com/gsi/client" async defer></script>
+<script>
+"use strict";
+/* ============================================================
+   STUDIO — private teaching analytics. Single file, no server.
+   Data lives in this browser (localStorage) + optionally one
+   folder in your own Google Drive. Nothing is sent anywhere else.
+   ============================================================ */
+
+/* ---------------- tiny helpers ---------------- */
+const $ = (s, r) => (r || document).querySelector(s);
+const pad2 = n => String(n).padStart(2, '0');
+const clamp = (n, a, b) => Math.max(a, Math.min(b, n));
+const uniq = a => Array.from(new Set(a));
+const sum = a => a.reduce((x, y) => x + y, 0);
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const round1 = n => Math.round(n * 10) / 10;
+const DAY = 86400000;
+const DOW = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
+const DOW_ORDER = [1,2,3,4,5,6,0]; // Mon-first
+const MON = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+
+function toast(msg, ms) {
+  const old = $('.toast'); if (old) old.remove();
+  const t = document.createElement('div'); t.className = 'toast'; t.textContent = msg;
+  t.setAttribute('role','status'); document.body.appendChild(t);
+  setTimeout(() => t.remove(), ms || 2600);
+}
+function fmtHrs(mins) {
+  if (!mins) return '0h';
+  const h = mins / 60;
+  return h >= 100 ? Math.round(h) + 'h' : round1(h) + 'h';
+}
+function pct(a, b) { if (!b) return null; return ((a - b) / b) * 100; }
+function pctStr(p) { if (p === null || !isFinite(p)) return '—'; const s = p >= 0 ? '+' : '−'; return s + Math.abs(Math.round(p)) + '%'; }
+function ago(ts) {
+  if (!ts) return 'never';
+  const m = Math.floor((Date.now() - ts) / 60000);
+  if (m < 1) return 'just now';
+  if (m < 60) return m + ' min ago';
+  const h = Math.floor(m / 60); if (h < 24) return h + (h === 1 ? ' hour ago' : ' hours ago');
+  const d = Math.floor(h / 24); return d + (d === 1 ? ' day ago' : ' days ago');
+}
+
+/* ---------------- timezone ---------------- */
+const _fmt = {};
+function fmtFor(tz) {
+  if (!_fmt[tz]) {
+    try {
+      _fmt[tz] = new Intl.DateTimeFormat('en-GB', { timeZone: tz, year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });
+    } catch (e) { _fmt[tz] = new Intl.DateTimeFormat('en-GB', { year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }); }
+  }
+  return _fmt[tz];
+}
+/* Convert a UTC instant into wall-clock parts in `tz`. Intl does the DST work. */
+const _zc = new Map();
+function zoned(iso, tz) {
+  const ck = iso + '|' + tz;
+  const hit = _zc.get(ck); if (hit) return hit;
+  const p = {};
+  for (const part of fmtFor(tz).formatToParts(new Date(iso))) p[part.type] = part.value;
+  const y = +p.year, m = +p.month, d = +p.day; let h = +p.hour; const mi = +p.minute;
+  if (h === 24) h = 0;
+  const civil = Date.UTC(y, m - 1, d);
+  const o = { y, m, d, h, mi, civil, dow: new Date(civil).getUTCDay(), min: h * 60 + mi,
+              dateKey: y + '-' + pad2(m) + '-' + pad2(d), monthKey: y + '-' + pad2(m),
+              hhmm: pad2(h) + ':' + pad2(mi) };
+  if (_zc.size > 60000) _zc.clear();
+  _zc.set(ck, o); return o;
+}
+function nowZ() { return zoned(new Date().toISOString(), S().tz); }
+function weekStartCivil(civil) { const dow = new Date(civil).getUTCDay(); return civil - ((dow + 6) % 7) * DAY; }
+function civilOf(y, m, d) { return Date.UTC(y, m - 1, d); }
+function keyOfCivil(c) { const dt = new Date(c); return dt.getUTCFullYear() + '-' + pad2(dt.getUTCMonth() + 1) + '-' + pad2(dt.getUTCDate()); }
+function prettyDate(c) { const dt = new Date(c); return DOW[dt.getUTCDay()] + ' ' + dt.getUTCDate() + ' ' + MON[dt.getUTCMonth()] + ' ' + dt.getUTCFullYear(); }
+function prettyMonth(mk) { const [y, m] = mk.split('-').map(Number); return MON[m - 1] + ' ' + y; }
+function daysInMonth(y, m) { return new Date(Date.UTC(y, m, 0)).getUTCDate(); }
+function browserTZ() { try { return Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC'; } catch (e) { return 'UTC'; } }
+
+/* ------------------------------------------------------------------
+   PASTE YOUR GOOGLE OAUTH CLIENT ID BETWEEN THE QUOTES BELOW.
+   Do it once, on a computer, before uploading this file. Then every
+   device that opens the page is already set up — phone included.
+   Leave it empty and the app will ask for it on first run instead.
+   ------------------------------------------------------------------ */
+const PRESET_CLIENT_ID = "454623954695-clcvj2hkcp92glb31bmpvkffvj83gon7.apps.googleusercontent.com";
+
+/* ---------------- state ---------------- */
+const LS_KEY = 'studio.v1';
+const DEFAULT_BLOCK = [
+  'dinner','lunch','breakfast','brunch','birthday','flight','doctor','dentist','hospital','clinic',
+  'meeting','call','zoom','gym','appointment','travel','trip','holiday','vacation','party','wedding',
+  'funeral','interview','exam','haircut','massage','bank','pickup','drop off','dropoff','coffee',
+  'drinks','class','workshop','training','conference','deadline','pay','rent','laundry','groceries',
+  'car','repair','delivery','visit','date night','movie','concert','church','school','vet',
+  '저녁','점심','아침','병원','치과','미팅','회의','생일','여행','휴가','약속','운동','헬스','비행기',
+  '출장','파티','결혼식','장례식','은행','미용실','청소','정기검진','진료','시험','수리','약속'
+];
+const DEFAULTS = () => ({
+  v: 1,
+  clientId: PRESET_CLIENT_ID || '',
+  settings: {
+    tz: browserTZ(),
+    startMin: 17 * 60, endMin: 22 * 60,
+    minDur: 30, maxDur: 90,
+    maxTitleLen: 20, maxWords: 3,
+    atRiskDays: 30,
+    block: DEFAULT_BLOCK.slice(),
+    calendars: ['primary'],
+    driveOn: false,
+    driveFolderId: '', driveStateFileId: ''
+  },
+  cal: {},            // calendarId -> {name, tz}
+  events: {},         // id -> {cal,s,e,tz,ti,st,rec}
+  overrides: {},      // eventId -> 'lesson' | 'not_lesson'
+  allow: [],          // canonical client keys always treated as lessons
+  blockTitles: [],    // normalized titles never treated as lessons
+  merges: {},         // aliasKey -> canonicalKey
+  names: {},          // canonicalKey -> preferred display name
+  tokens: {},         // calendarId -> syncToken
+  lastSync: 0,
+  reviewed: {}        // eventId -> ts (so handled items leave the queue)
+});
+let state = DEFAULTS();
+const S = () => state.settings;
+
+function load() {
+  try {
+    const raw = localStorage.getItem(LS_KEY);
+    if (raw) {
+      const p = JSON.parse(raw);
+      state = Object.assign(DEFAULTS(), p);
+      state.settings = Object.assign(DEFAULTS().settings, p.settings || {});
+    }
+  } catch (e) { console.warn('state load failed', e); }
+}
+let saveTimer = null;
+function save(now) {
+  clearTimeout(saveTimer);
+  const go = () => {
+    try { localStorage.setItem(LS_KEY, JSON.stringify(state)); }
+    catch (e) { toast('Storage is full — export a backup, then clear old data.', 6000); }
+  };
+  if (now) go(); else saveTimer = setTimeout(go, 250);
+}
+
+/* ---------------- title parsing & client identity ---------------- */
+const EMOJI = /[\u{1F000}-\u{1FAFF}\u{2600}-\u{27BF}\u{FE0F}\u{200D}\u{2190}-\u{21FF}\u{2B00}-\u{2BFF}]/gu;
+const HANGUL = /[\u1100-\u11FF\u3130-\u318F\uAC00-\uD7AF]/;
+const SPLIT_RE = /\s*(?:\+|&|\/|·|\band\b|및)\s*/i;
+const SUFFIXES = [
+  { re: /\s*\(([^)]{1,24})\)\s*$/, g: 1 },
+  { re: /\s+[-–—]\s*(.{1,24})$/, g: 1 },
+  { re: /\s*[xX×]\s*(\d{1,2})\s*$/, g: 0 },
+  { re: /\s*(\d{1,2}\s*회)\s*$/, g: 1 },
+  { re: /\s*\[([^\]]{1,24})\]\s*$/, g: 1 }
+];
+
+function baseNorm(t) {
+  return String(t || '').replace(EMOJI, '').replace(/\s+/g, ' ').trim()
+    .replace(/^[\-–—•*:.]+/, '').replace(/[.,!?;:·\-–—]+$/, '').trim();
+}
+/** Peel trailing suffixes off a title, keeping them as tags. */
+function peel(t) {
+  let s = baseNorm(t); const tags = [];
+  for (let i = 0; i < 4; i++) {
+    let hit = false;
+    for (const sx of SUFFIXES) {
+      const m = s.match(sx.re);
+      if (m) { const tag = baseNorm(sx.g ? m[sx.g] : m[0]); if (tag) tags.unshift(tag); s = baseNorm(s.slice(0, m.index)); hit = true; break; }
+    }
+    if (!hit || !s) break;
+  }
+  return { core: s || baseNorm(t), tags };
+}
+function keyOf(name) {
+  const s = baseNorm(name);
+  if (!s) return '';
+  if (HANGUL.test(s)) return s.normalize('NFC');
+  return s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[.'’\-]/g, '');
+}
+function canon(k) { let c = k, n = 0; while (state.merges[c] && n++ < 8) c = state.merges[c]; return c; }
+function nameLike(s) {
+  if (!s) return false;
+  const st = S();
+  if (s.length > st.maxTitleLen) return false;
+  const w = s.split(/\s+/).filter(Boolean);
+  if (w.length > st.maxWords || w.length === 0) return false;
+  if (/\d/.test(s)) return false;
+  if (!/^[\p{L}\p{M}][\p{L}\p{M}\s.'’\-]*$/u.test(s)) return false;
+  if (HANGUL.test(s)) return s.replace(/\s/g, '').length <= 5;
+  return true;
+}
+/** title -> {core, tags, people:[{key,display}], group} */
+function parseTitle(t) {
+  const { core, tags } = peel(t);
+  let people = [];
+  if (SPLIT_RE.test(core)) {
+    const parts = core.split(SPLIT_RE).map(baseNorm).filter(Boolean);
+    if (parts.length > 1 && parts.length <= 4 && parts.every(nameLike)) {
+      people = parts.map(p => ({ key: canon(keyOf(p)), display: p }));
+    }
+  }
+  if (!people.length) people = [{ key: canon(keyOf(core)), display: core }];
+  return { core, tags, people, group: people.length > 1 };
+}
+function displayName(key) {
+  if (state.names[key]) return state.names[key];
+  const c = displayName._c || (displayName._c = {});
+  return c[key] || key;
+}
+function primeNames(rows) {
+  const tally = {};
+  for (const r of rows) for (const p of r.people) {
+    (tally[p.key] = tally[p.key] || {})[p.display] = (tally[p.key][p.display] || 0) + 1;
+  }
+  const c = {};
+  for (const k in tally) c[k] = Object.keys(tally[k]).sort((a, b) => tally[k][b] - tally[k][a] || a.localeCompare(b))[0];
+  displayName._c = c;
+}
+
+/* ---------------- classification ---------------- */
+let _kw = { sig: null };
+function kwSet() {
+  const list = S().block, sig = list.join('\u0000');
+  if (_kw.sig === sig) return _kw;
+  const latin = [], korean = [];
+  for (const kw of list) {
+    const k = String(kw).trim(); if (!k) continue;
+    if (HANGUL.test(k)) korean.push(k.toLowerCase());
+    else latin.push({ k: k, re: new RegExp('(^|[^\\p{L}])' + k.toLowerCase().replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '([^\\p{L}]|$)', 'u') });
+  }
+  _kw = { sig: sig, latin: latin, korean: korean };
+  return _kw;
+}
+function hitKeyword(core) {
+  const low = core.toLowerCase(), c = kwSet();
+  for (const k of c.korean) if (low.includes(k)) return k;
+  for (const o of c.latin) if (o.re.test(low)) return o.k;
+  return null;
+}
+/** Returns {cls, source, why:[...]}  — manual override always wins. */
+function classify(ev) {
+  const st = S();
+  const ov = state.overrides[ev.id];
+  const p = parseTitle(ev.ti);
+  if (ov) return { cls: ov, source: 'manual', why: ['You set this one by hand.'], parsed: p };
+
+  const z = zoned(ev.s, st.tz);
+  const dur = (Date.parse(ev.e) - Date.parse(ev.s)) / 60000;
+
+  const nk = keyOf(p.core);
+  if (state.blockTitles.includes(nk))
+    return { cls: 'not_lesson', source: 'blocklist', why: ['On your blocked-titles list.'], parsed: p };
+  const kw = hitKeyword(p.core);
+  if (kw) return { cls: 'not_lesson', source: 'keyword', why: ['Title contains "' + kw + '".'], parsed: p };
+  if (p.people.length && p.people.every(x => state.allow.includes(x.key)))
+    return { cls: 'lesson', source: 'allowlist', why: ['On your client list.'], parsed: p };
+
+  const inWin = z.min >= st.startMin && z.min < st.endMin;
+  const durOk = dur >= st.minDur && dur <= st.maxDur;
+  const nl = p.people.every(x => nameLike(x.display));
+  const why = [
+    (inWin ? '✓' : '✗') + ' starts ' + z.hhmm + ' (window ' + m2s(st.startMin) + '–' + m2s(st.endMin) + ')',
+    (durOk ? '✓' : '✗') + ' runs ' + Math.round(dur) + ' min (allowed ' + st.minDur + '–' + st.maxDur + ')',
+    (nl ? '✓' : '✗') + ' title looks like a name'
+  ];
+  const score = (inWin ? 1 : 0) + (durOk ? 1 : 0) + (nl ? 1 : 0);
+  let cls;
+  if (score === 3) cls = 'lesson';
+  else if (score === 2 || (nl && inWin)) cls = 'needs_review';
+  else cls = 'not_lesson';
+  return { cls, source: 'heuristic', why, parsed: p };
+}
+function m2s(min) { return pad2(Math.floor(min / 60)) + ':' + pad2(min % 60); }
+function s2m(s) { const m = String(s).match(/^(\d{1,2}):(\d{2})$/); return m ? clamp(+m[1], 0, 23) * 60 + clamp(+m[2], 0, 59) : null; }
+
+/* ============================================================
+   ANALYTICS — pure functions over the event table.
+   Every number below is derived here and nowhere else.
+   ============================================================ */
+
+function buildRows() {
+  const tz = S().tz, out = [];
+  for (const id in state.events) {
+    const ev = state.events[id]; ev.id = id;
+    const c = classify(ev);
+    const z = zoned(ev.s, tz);
+    const dur = (Date.parse(ev.e) - Date.parse(ev.s)) / 60000;
+    out.push({
+      id, cal: ev.cal, s: ev.s, e: ev.e, dur, tz: ev.tz || tz,
+      removed: ev.st === 'removed', title: ev.ti,
+      core: c.parsed.core, tags: c.parsed.tags, people: c.parsed.people,
+      keys: uniq(c.parsed.people.map(p => p.key)), group: c.parsed.group,
+      cls: c.cls, source: c.source, why: c.why,
+      z, hour: z.h, dow: z.dow, civil: z.civil, dateKey: z.dateKey,
+      monthKey: z.monthKey, year: z.y, week: weekStartCivil(z.civil)
+    });
+  }
+  out.sort((a, b) => a.s < b.s ? -1 : a.s > b.s ? 1 : 0);
+  primeNames(out);
+  return out;
+}
+const isLesson = r => r.cls === 'lesson' && !r.removed;
+
+/* ---------------- date range ---------------- */
+function rangeBounds(range) {
+  const n = nowZ();
+  const thisM = civilOf(n.y, n.m, 1);
+  const lastMy = n.m === 1 ? n.y - 1 : n.y, lastMm = n.m === 1 ? 12 : n.m - 1;
+  switch (range.preset) {
+    case 'thisMonth': return { a: thisM, b: civilOf(n.y, n.m, daysInMonth(n.y, n.m)), label: prettyMonth(n.y + '-' + pad2(n.m)) };
+    case 'lastMonth': return { a: civilOf(lastMy, lastMm, 1), b: civilOf(lastMy, lastMm, daysInMonth(lastMy, lastMm)), label: prettyMonth(lastMy + '-' + pad2(lastMm)) };
+    case 'thisYear': return { a: civilOf(n.y, 1, 1), b: civilOf(n.y, 12, 31), label: String(n.y) };
+    case 'last12': return { a: civilOf(n.y, n.m, 1) - 0 + 0, b: n.civil, label: 'Last 12 months', a12: true };
+    case 'custom': return { a: range.a ? civilOf(...range.a.split('-').map(Number)) : -Infinity, b: range.b ? civilOf(...range.b.split('-').map(Number)) : Infinity, label: (range.a || '…') + ' → ' + (range.b || '…') };
+    default: return { a: -Infinity, b: Infinity, label: 'All time' };
+  }
+}
+function boundsFor(range) {
+  const b = rangeBounds(range);
+  if (b.a12) { const n = nowZ(); let y = n.y, m = n.m - 11; while (m < 1) { m += 12; y--; } b.a = civilOf(y, m, 1); b.b = n.civil; }
+  return b;
+}
+function inRange(r, b) { return r.civil >= b.a && r.civil <= b.b; }
+
+/* ---------------- volume ---------------- */
+function volume(L, b) {
+  const mins = sum(L.map(r => r.dur));
+  const byWeek = groupCount(L, r => r.week);
+  const byMonth = groupCount(L, r => r.monthKey);
+  const byYear = groupCount(L, r => r.year);
+  let weeks = Object.keys(byWeek).length;
+  if (isFinite(b.a) && isFinite(b.b)) weeks = Math.max(1, Math.round((weekStartCivil(b.b) - weekStartCivil(b.a)) / (7 * DAY)) + 1);
+  else if (L.length) weeks = Math.max(1, Math.round((weekStartCivil(L[L.length - 1].civil) - weekStartCivil(L[0].civil)) / (7 * DAY)) + 1);
+  return {
+    lessons: L.length, mins, hours: mins / 60,
+    avgLen: L.length ? mins / L.length : 0,
+    perWeek: L.length ? L.length / weeks : 0,
+    weeks, byWeek, byMonth, byYear,
+    streak: longestStreak(Object.keys(byWeek).map(Number))
+  };
+}
+function groupCount(rows, fn) { const o = {}; for (const r of rows) { const k = fn(r); o[k] = (o[k] || 0) + 1; } return o; }
+function groupSum(rows, fn, val) { const o = {}; for (const r of rows) { const k = fn(r); o[k] = (o[k] || 0) + val(r); } return o; }
+function longestStreak(weekCivils) {
+  if (!weekCivils.length) return { len: 0, from: null, to: null };
+  const ws = weekCivils.slice().sort((a, b) => a - b);
+  let best = { len: 1, from: ws[0], to: ws[0] }, curLen = 1, curFrom = ws[0];
+  for (let i = 1; i < ws.length; i++) {
+    if (ws[i] - ws[i - 1] === 7 * DAY) curLen++;
+    else { curLen = 1; curFrom = ws[i]; }
+    if (curLen > best.len) best = { len: curLen, from: curFrom, to: ws[i] };
+  }
+  return best;
+}
+
+/* ---------------- schedule patterns ---------------- */
+function schedule(L) {
+  const byDow = [0,0,0,0,0,0,0];
+  for (const r of L) byDow[r.dow]++;
+  const hours = {}; for (const r of L) hours[r.hour] = (hours[r.hour] || 0) + 1;
+  const hourKeys = Object.keys(hours).map(Number).sort((a, b) => a - b);
+  const lo = hourKeys.length ? Math.min(Math.floor(S().startMin / 60), hourKeys[0]) : 17;
+  const hi = hourKeys.length ? Math.max(Math.ceil(S().endMin / 60) - 1, hourKeys[hourKeys.length - 1]) : 21;
+  const hourBuckets = []; for (let h = lo; h <= hi; h++) hourBuckets.push({ h, n: hours[h] || 0 });
+  const heat = {}; for (const r of L) { const k = r.dow + ':' + r.hour; heat[k] = (heat[k] || 0) + 1; }
+  const byDay = groupCount(L, r => r.civil);
+  const byWeek = groupCount(L, r => r.week);
+  const byMonth = groupCount(L, r => r.monthKey);
+  return {
+    byDow, hourBuckets, heat, hLo: lo, hHi: hi,
+    busiestDow: byDow.some(x => x) ? byDow.indexOf(Math.max(...byDow)) : null,
+    busiestHour: hourBuckets.length ? hourBuckets.reduce((a, c) => c.n > a.n ? c : a).h : null,
+    topDay: topOf(byDay), topWeek: topOf(byWeek), topMonth: topOf(byMonth)
+  };
+}
+function topOf(o) { let k = null, v = 0; for (const x in o) if (o[x] > v) { v = o[x]; k = x; } return k === null ? null : { key: k, n: v }; }
+
+/* ---------------- clients ---------------- */
+function clientTable(all, L) {
+  const life = {};   // lifetime, across all time
+  for (const r of all) if (isLesson(r)) for (const k of r.keys) {
+    const c = life[k] || (life[k] = { key: k, n: 0, mins: 0, first: null, last: null, dates: [] });
+    c.n++; c.mins += r.dur; c.dates.push(r.civil);
+    if (c.first === null || r.civil < c.first) c.first = r.civil;
+    if (c.last === null || r.civil > c.last) c.last = r.civil;
+  }
+  const inR = {};
+  for (const r of L) for (const k of r.keys) {
+    const c = inR[k] || (inR[k] = { key: k, n: 0, mins: 0, first: null, last: null });
+    c.n++; c.mins += r.dur;
+    if (c.first === null || r.civil < c.first) c.first = r.civil;
+    if (c.last === null || r.civil > c.last) c.last = r.civil;
+  }
+  const board = Object.values(inR).map(c => Object.assign({}, c, {
+    display: displayName(c.key),
+    lifeN: life[c.key] ? life[c.key].n : c.n,
+    lifeFirst: life[c.key] ? life[c.key].first : c.first,
+    lifeLast: life[c.key] ? life[c.key].last : c.last
+  })).sort((a, b) => b.n - a.n || b.mins - a.mins || a.display.localeCompare(b.display));
+
+  const lifeArr = Object.values(life).map(c => Object.assign({}, c, { display: displayName(c.key), cadence: cadenceOf(c.dates) }));
+  const spans = lifeArr.filter(c => c.n >= 2).map(c => (c.last - c.first) / DAY).sort((a, b) => a - b);
+  const median = spans.length ? (spans.length % 2 ? spans[(spans.length - 1) / 2] : (spans[spans.length / 2 - 1] + spans[spans.length / 2]) / 2) : 0;
+
+  const today = nowZ().civil, thr = S().atRiskDays;
+  const atRisk = lifeArr.filter(c => c.n >= 3 && (today - c.last) / DAY > thr)
+    .map(c => Object.assign({}, c, { daysSince: Math.round((today - c.last) / DAY) }))
+    .sort((a, b) => a.daysSince - b.daysSince);
+
+  // new vs returning per month (within range), "new" = their very first lesson ever
+  const months = uniq(L.map(r => r.monthKey)).sort();
+  const nvr = months.map(mk => {
+    let nw = 0, rt = 0;
+    const seen = new Set();
+    for (const r of L) if (r.monthKey === mk) for (const k of r.keys) {
+      if (seen.has(k)) continue; seen.add(k);
+      const f = life[k] ? life[k].first : r.civil;
+      if (zoned(new Date(f).toISOString(), 'UTC').monthKey === mk) nw++; else rt++;
+    }
+    return { mk, nw, rt };
+  });
+  return { board, life: lifeArr, lifeMap: life, atRisk, medianLifespan: median, newVsReturning: nvr,
+           uniqueAll: lifeArr.length, uniqueRange: board.length,
+           avgPerClient: board.length ? sum(board.map(c => c.n)) / board.length : 0 };
+}
+function cadenceOf(dates) {
+  if (!dates || dates.length < 2) return null;
+  const d = uniq(dates).sort((a, b) => a - b);
+  if (d.length < 2) return null;
+  let g = 0; for (let i = 1; i < d.length; i++) g += (d[i] - d[i - 1]) / DAY;
+  return g / (d.length - 1);
+}
+
+/* ---------------- trends ---------------- */
+function monthSeries(L, b) {
+  const byM = groupCount(L, r => r.monthKey);
+  const minsM = groupSum(L, r => r.monthKey, r => r.dur);
+  let keys = Object.keys(byM).sort();
+  if (isFinite(b.a) && isFinite(b.b)) {
+    keys = []; const A = new Date(b.a), B = new Date(b.b);
+    let y = A.getUTCFullYear(), m = A.getUTCMonth() + 1;
+    const ey = B.getUTCFullYear(), em = B.getUTCMonth() + 1;
+    let guard = 0;
+    while ((y < ey || (y === ey && m <= em)) && guard++ < 400) { keys.push(y + '-' + pad2(m)); m++; if (m > 12) { m = 1; y++; } }
+  }
+  const series = keys.map(k => ({ mk: k, n: byM[k] || 0, mins: minsM[k] || 0 }));
+  const roll = series.map((_, i) => { const w = series.slice(Math.max(0, i - 2), i + 1); return sum(w.map(x => x.n)) / w.length; });
+  let cn = 0, cm = 0;
+  const cum = series.map(s => ({ mk: s.mk, n: (cn += s.n), h: (cm += s.mins) / 60 }));
+  return { series, roll, cum };
+}
+function changeStats(all) {
+  const L = all.filter(isLesson);
+  const byM = groupCount(L, r => r.monthKey);
+  const minsM = groupSum(L, r => r.monthKey, r => r.dur);
+  const n = nowZ();
+  const mk = (y, m) => y + '-' + pad2(m);
+  const cur = mk(n.y, n.m);
+  const pm = n.m === 1 ? mk(n.y - 1, 12) : mk(n.y, n.m - 1);
+  const ly = mk(n.y - 1, n.m);
+  return {
+    cur, prev: pm, lastYear: ly,
+    curN: byM[cur] || 0, prevN: byM[pm] || 0, lyN: byM[ly] || 0,
+    curH: (minsM[cur] || 0) / 60, prevH: (minsM[pm] || 0) / 60,
+    mom: pct(byM[cur] || 0, byM[pm] || 0), yoy: pct(byM[cur] || 0, byM[ly] || 0)
+  };
+}
+
+/* ============================================================
+   GOOGLE — read-only calendar, optional drive.file export.
+   The access token lives in memory only. It is never written to
+   disk, never logged, and never sent anywhere except Google.
+   ============================================================ */
+const SCOPE_CAL = 'https://www.googleapis.com/auth/calendar.readonly';
+const SCOPE_DRIVE = 'https://www.googleapis.com/auth/drive.file';
+let TOKEN = null, TOKEN_EXP = 0, tokenClient = null, tokenScopes = '';
+
+function gisReady() {
+  return new Promise((res, rej) => {
+    let n = 0;
+    const t = setInterval(() => {
+      if (window.google && google.accounts && google.accounts.oauth2) { clearInterval(t); res(); }
+      else if (++n > 100) { clearInterval(t); rej(new Error('Google sign-in script did not load. Check your connection and reload.')); }
+    }, 100);
+  });
+}
+function scopeString() { return SCOPE_CAL + (S().driveOn ? ' ' + SCOPE_DRIVE : ''); }
+
+async function getToken(interactive) {
+  if (TOKEN && Date.now() < TOKEN_EXP - 60000 && tokenScopes === scopeString()) return TOKEN;
+  if (!state.clientId) throw new Error('No client ID yet. Add it in Settings.');
+  await gisReady();
+  const want = scopeString();
+  if (!tokenClient || tokenScopes !== want) {
+    tokenScopes = want;
+    tokenClient = google.accounts.oauth2.initTokenClient({ client_id: state.clientId, scope: want, callback: () => {} });
+  }
+  return new Promise((res, rej) => {
+    tokenClient.callback = r => {
+      if (r && r.access_token) { TOKEN = r.access_token; TOKEN_EXP = Date.now() + (r.expires_in || 3600) * 1000; res(TOKEN); }
+      else rej(new Error('Google did not return access.'));
+    };
+    tokenClient.error_callback = e => rej(new Error(e && e.type === 'popup_closed' ? 'Sign-in window closed.' : 'Sign-in failed: ' + ((e && e.type) || 'unknown')));
+    try { tokenClient.requestAccessToken({ prompt: interactive ? 'consent' : '' }); }
+    catch (e) { rej(e); }
+  });
+}
+function signedIn() { return !!TOKEN && Date.now() < TOKEN_EXP; }
+
+async function gfetch(url, opts, retry) {
+  const tok = await getToken(false);
+  const o = Object.assign({}, opts || {});
+  o.headers = Object.assign({ Authorization: 'Bearer ' + tok }, o.headers || {});
+  const r = await fetch(url, o);
+  if (r.status === 401 && !retry) { TOKEN = null; await getToken(true); return gfetch(url, opts, true); }
+  if (r.status === 410) { const e = new Error('SYNC_GONE'); e.gone = true; throw e; }
+  if (!r.ok) {
+    let d = ''; try { d = (await r.json()).error.message; } catch (e) {}
+    throw new Error('Google API ' + r.status + (d ? ': ' + d : ''));
+  }
+  return r.json();
+}
+
+async function listCalendars() {
+  const j = await gfetch('https://www.googleapis.com/calendar/v3/users/me/calendarList?maxResults=250&fields=items(id,summary,primary,timeZone,accessRole)');
+  return (j.items || []).map(c => ({ id: c.id, name: c.summary || c.id, primary: !!c.primary, tz: c.timeZone }));
+}
+
+const SKIP_TYPES = { birthday: 1, workingLocation: 1, focusTime: 1, outOfOffice: 1, fromGmail: 1 };
+/** Keep only the fields we need. Descriptions, attendee emails and locations are dropped here. */
+function ingest(items, calId, stats) {
+  for (const it of items) {
+    const id = it.id; if (!id) continue;
+    const known = state.events[id];
+    if (it.status === 'cancelled') {
+      if (known) { known.st = 'removed'; stats.removed++; }
+      continue;
+    }
+    if (SKIP_TYPES[it.eventType]) { stats.skipped++; continue; }
+    if (!it.start || !it.start.dateTime) { stats.allDay++; if (known) known.st = 'removed'; continue; }
+    let declined = false;
+    if (Array.isArray(it.attendees)) for (const a of it.attendees) if (a.self && a.responseStatus === 'declined') declined = true;
+    if (declined) { stats.declined++; if (known) known.st = 'removed'; continue; }
+    state.events[id] = {
+      cal: calId,
+      s: new Date(it.start.dateTime).toISOString(),
+      e: new Date((it.end && it.end.dateTime) || it.start.dateTime).toISOString(),
+      tz: (it.start.timeZone) || null,
+      ti: String(it.summary || '(no title)').slice(0, 120),
+      st: 'ok',
+      rec: it.recurringEventId ? 1 : 0
+    };
+    if (known) stats.updated++; else stats.added++;
+  }
+}
+
+let syncing = false;
+async function syncAll(opts) {
+  if (syncing) return;
+  opts = opts || {};
+  syncing = true;
+  const stats = { added: 0, updated: 0, removed: 0, allDay: 0, declined: 0, skipped: 0, pages: 0 };
+  try {
+    for (const calId of S().calendars) {
+      let token = state.tokens[calId] || null;
+      let pageToken = null, full = !token, guard = 0, redo = false;
+      progress('Reading ' + calId + '…');
+      do {
+        redo = false;
+        const p = new URLSearchParams({ singleEvents: 'true', showDeleted: 'true', maxResults: '2500' });
+        p.set('fields', 'items(id,status,summary,start,end,attendees(self,responseStatus),recurringEventId,eventType),nextPageToken,nextSyncToken');
+        if (token) p.set('syncToken', token); else p.set('timeZone', 'UTC');
+        if (pageToken) p.set('pageToken', pageToken);
+        let j;
+        try {
+          j = await gfetch('https://www.googleapis.com/calendar/v3/calendars/' + encodeURIComponent(calId) + '/events?' + p.toString());
+        } catch (e) {
+          if (e.gone) { delete state.tokens[calId]; token = null; pageToken = null; full = true; redo = true; progress('Calendar asked for a full refresh — starting over.'); continue; }
+          throw e;
+        }
+        ingest(j.items || [], calId, stats);
+        stats.pages++;
+        progress((full ? 'Full backfill' : 'Checking for changes') + ' — ' + (stats.added + stats.updated) + ' events so far');
+        pageToken = j.nextPageToken || null;
+        if (j.nextSyncToken) state.tokens[calId] = j.nextSyncToken;
+        if (stats.pages % 3 === 0) save(true);
+      } while ((pageToken || redo) && guard++ < 200);
+    }
+    state.lastSync = Date.now();
+    save(true);
+    return stats;
+  } finally { syncing = false; progress(null); }
+}
+let progressCb = null;
+function progress(msg) { if (progressCb) progressCb(msg); }
+
+/* ---------------- CSV ---------------- */
+function csv(rowsOfArrays) {
+  return rowsOfArrays.map(r => r.map(c => {
+    const s = c == null ? '' : String(c);
+    return /[",\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s;
+  }).join(',')).join('\r\n');
+}
+function download(name, text, mime) {
+  const blob = new Blob(['\ufeff' + text], { type: (mime || 'text/csv') + ';charset=utf-8' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a'); a.href = url; a.download = name;
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 4000);
+  toast('Saved ' + name);
+}
+
+/* ---------------- Drive (optional, drive.file only) ---------------- */
+async function driveFolder() {
+  const s = S();
+  if (s.driveFolderId) {
+    try { await gfetch('https://www.googleapis.com/drive/v3/files/' + s.driveFolderId + '?fields=id,trashed'); return s.driveFolderId; }
+    catch (e) { s.driveFolderId = ''; }
+  }
+  const j = await gfetch('https://www.googleapis.com/drive/v3/files?fields=id', {
+    method: 'POST', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ name: 'Studio — teaching analytics', mimeType: 'application/vnd.google-apps.folder' })
+  });
+  s.driveFolderId = j.id; save(true); return j.id;
+}
+async function driveUpload(name, content, asSheet, existingId) {
+  const folder = await driveFolder();
+  const meta = { name: name };
+  if (!existingId) meta.parents = [folder];
+  if (asSheet) meta.mimeType = 'application/vnd.google-apps.spreadsheet';
+  const boundary = 'sb' + Math.random().toString(36).slice(2);
+  const body =
+    '--' + boundary + '\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n' + JSON.stringify(meta) +
+    '\r\n--' + boundary + '\r\nContent-Type: ' + (asSheet ? 'text/csv' : 'application/json') + '; charset=UTF-8\r\n\r\n' + content +
+    '\r\n--' + boundary + '--';
+  const url = existingId
+    ? 'https://www.googleapis.com/upload/drive/v3/files/' + existingId + '?uploadType=multipart&fields=id'
+    : 'https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&fields=id';
+  const j = await gfetch(url, { method: existingId ? 'PATCH' : 'POST', headers: { 'Content-Type': 'multipart/related; boundary=' + boundary }, body: body });
+  return j.id;
+}
+async function driveBackup() {
+  const payload = JSON.stringify({ v: 1, saved: new Date().toISOString(), state: stripState() });
+  const id = await driveUpload('studio-backup.json', payload, false, S().driveStateFileId || null);
+  S().driveStateFileId = id; save(true);
+  return id;
+}
+function stripState() {
+  const c = JSON.parse(JSON.stringify(state));
+  delete c.clientId; // your OAuth client ID stays on this device only
+  return c;
+}
+async function driveRestore() {
+  const id = S().driveStateFileId;
+  if (!id) throw new Error('No backup on Drive yet.');
+  const tok = await getToken(false);
+  const r = await fetch('https://www.googleapis.com/drive/v3/files/' + id + '?alt=media', { headers: { Authorization: 'Bearer ' + tok } });
+  if (!r.ok) throw new Error('Could not read the backup file.');
+  const j = await r.json();
+  const cid = state.clientId;
+  state = Object.assign(DEFAULTS(), j.state);
+  state.settings = Object.assign(DEFAULTS().settings, j.state.settings || {});
+  state.clientId = cid;
+  save(true);
+}
+
+/* ============================================================
+   CHARTS — hand-drawn SVG. No chart library, no CDN, no tracking.
+   ============================================================ */
+const ACCENT = '#2D5F8B', ACC_SOFT = '#C9DCEA', GREEN = '#4C7A5C', CLAY = '#B8412C', SAND = '#C08A16';
+
+function emptyBox(msg, sub) {
+  return '<div class="empty">' + esc(msg) + (sub ? '<br><span style="font-size:12px">' + esc(sub) + '</span>' : '') + '</div>';
+}
+function skeleton(h) { return '<div class="skel" style="height:' + (h || 150) + 'px"></div>'; }
+
+function svgBar(items, opts) {
+  opts = opts || {};
+  if (!items.length || !items.some(i => i.n)) return emptyBox(opts.empty || 'Nothing here yet.');
+  const W = 640, H = opts.h || 190, padL = 8, padB = 30, padT = 10;
+  const max = Math.max(...items.map(i => i.n));
+  const bw = (W - padL * 2) / items.length;
+  let out = '<svg viewBox="0 0 ' + W + ' ' + H + '" style="width:100%;height:auto;display:block" role="img" aria-label="' + esc(opts.label || 'bar chart') + '">';
+  items.forEach((it, i) => {
+    const h = max ? (H - padB - padT) * (it.n / max) : 0;
+    const x = padL + i * bw + bw * 0.16, w = bw * 0.68;
+    const hi = opts.highlight === i;
+    out += '<rect x="' + x.toFixed(1) + '" y="' + (H - padB - h).toFixed(1) + '" width="' + w.toFixed(1) + '" height="' + Math.max(h, it.n ? 2 : 0).toFixed(1) + '" rx="2.5" fill="' + (hi ? ACCENT : ACC_SOFT) + '"/>';
+    if (it.n) out += '<text x="' + (x + w / 2).toFixed(1) + '" y="' + (H - padB - h - 4).toFixed(1) + '" text-anchor="middle" font-size="11" font-family="ui-monospace,monospace" fill="#767E7A">' + it.n + '</text>';
+    out += '<text x="' + (x + w / 2).toFixed(1) + '" y="' + (H - padB + 15) + '" text-anchor="middle" font-size="11" font-family="ui-monospace,monospace" fill="' + (hi ? '#171B19' : '#767E7A') + '">' + esc(it.label) + '</text>';
+  });
+  return out + '</svg>';
+}
+
+function svgLine(series, roll, opts) {
+  opts = opts || {};
+  if (!series.length) return emptyBox(opts.empty || 'No months in this range.');
+  const W = 640, H = opts.h || 210, L = 6, R = 6, T = 12, B = 28;
+  const max = Math.max(1, ...series.map(s => s.n), ...(roll || []));
+  const x = i => L + (series.length === 1 ? (W - L - R) / 2 : i * (W - L - R) / (series.length - 1));
+  const y = v => T + (H - T - B) * (1 - v / max);
+  let out = '<svg viewBox="0 0 ' + W + ' ' + H + '" style="width:100%;height:auto;display:block" role="img" aria-label="' + esc(opts.label || 'line chart') + '">';
+  for (let g = 0; g <= 2; g++) { const gy = T + (H - T - B) * g / 2; out += '<line x1="' + L + '" x2="' + (W - R) + '" y1="' + gy.toFixed(1) + '" y2="' + gy.toFixed(1) + '" stroke="#EDEFEB" stroke-width="1"/>'; }
+  const area = series.map((s, i) => x(i).toFixed(1) + ',' + y(s.n).toFixed(1)).join(' ');
+  out += '<polyline points="' + x(0).toFixed(1) + ',' + (H - B) + ' ' + area + ' ' + x(series.length - 1).toFixed(1) + ',' + (H - B) + '" fill="' + ACCENT + '" opacity=".07"/>';
+  out += '<polyline points="' + area + '" fill="none" stroke="' + ACCENT + '" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>';
+  if (roll && roll.length) out += '<polyline points="' + roll.map((v, i) => x(i).toFixed(1) + ',' + y(v).toFixed(1)).join(' ') + '" fill="none" stroke="' + CLAY + '" stroke-width="1.5" stroke-dasharray="4 4" opacity=".85"/>';
+  series.forEach((s, i) => { if (series.length <= 40) out += '<circle cx="' + x(i).toFixed(1) + '" cy="' + y(s.n).toFixed(1) + '" r="2.6" fill="#fff" stroke="' + ACCENT + '" stroke-width="1.6"/>'; });
+  const step = Math.ceil(series.length / 7);
+  series.forEach((s, i) => {
+    if (i % step) return;
+    const [yy, mm] = s.mk.split('-');
+    out += '<text x="' + x(i).toFixed(1) + '" y="' + (H - 8) + '" text-anchor="middle" font-size="10.5" font-family="ui-monospace,monospace" fill="#767E7A">' + MON[+mm - 1] + (step > 2 || +mm === 1 ? ' ' + yy.slice(2) : '') + '</text>';
+  });
+  return out + '</svg>';
+}
+
+function svgHeat(heat, hLo, hHi) {
+  const hrs = []; for (let h = hLo; h <= hHi; h++) hrs.push(h);
+  let max = 0; for (const k in heat) max = Math.max(max, heat[k]);
+  if (!max) return emptyBox('No lessons to map yet.');
+  const cw = 46, ch = 26, left = 40, top = 20;
+  const W = left + hrs.length * cw + 6, H = top + 7 * ch + 6;
+  let out = '<svg viewBox="0 0 ' + W + ' ' + H + '" style="width:100%;min-width:' + Math.min(W, 520) + 'px;height:auto;display:block" role="img" aria-label="weekday by hour density">';
+  hrs.forEach((h, i) => out += '<text x="' + (left + i * cw + cw / 2) + '" y="13" text-anchor="middle" font-size="10.5" font-family="ui-monospace,monospace" fill="#767E7A">' + pad2(h) + '</text>');
+  DOW_ORDER.forEach((d, r) => {
+    out += '<text x="' + (left - 7) + '" y="' + (top + r * ch + ch / 2 + 4) + '" text-anchor="end" font-size="10.5" fill="#767E7A">' + DOW[d] + '</text>';
+    hrs.forEach((h, i) => {
+      const n = heat[d + ':' + h] || 0;
+      const o = n ? 0.14 + 0.86 * (n / max) : 0;
+      out += '<rect x="' + (left + i * cw + 1) + '" y="' + (top + r * ch + 1) + '" width="' + (cw - 3) + '" height="' + (ch - 3) + '" rx="2.5" fill="' + (n ? ACCENT : '#EDEFEB') + '" fill-opacity="' + (n ? o.toFixed(2) : 1) + '"/>';
+      if (n) out += '<text x="' + (left + i * cw + cw / 2 - 1) + '" y="' + (top + r * ch + ch / 2 + 4) + '" text-anchor="middle" font-size="10.5" font-family="ui-monospace,monospace" fill="' + (o > .55 ? '#fff' : '#3F4744') + '">' + n + '</text>';
+    });
+  });
+  return out + '</svg>';
+}
+
+function svgSpark(vals, w, h) {
+  w = w || 120; h = h || 26;
+  if (!vals.length) return '';
+  const max = Math.max(1, ...vals);
+  const bw = w / vals.length;
+  let out = '<svg viewBox="0 0 ' + w + ' ' + h + '" style="width:' + w + 'px;height:' + h + 'px;display:block" aria-hidden="true">';
+  vals.forEach((v, i) => {
+    const bh = Math.max(v ? 1.5 : 0, (h - 3) * (v / max));
+    out += '<rect x="' + (i * bw + bw * .18).toFixed(1) + '" y="' + (h - bh).toFixed(1) + '" width="' + (bw * .64).toFixed(1) + '" height="' + bh.toFixed(1) + '" rx="1" fill="' + ACCENT + '" opacity="' + (v ? .8 : .18) + '"/>';
+  });
+  return out + '</svg>';
+}
+
+/* The spine: one vertebra per week. Height = lessons that week.
+   Gaps show as flat discs, so breaks in teaching are visible at a glance. */
+function svgSpine(L, b) {
+  let a = isFinite(b.a) ? b.a : (L.length ? L[0].civil : nowZ().civil);
+  let z = isFinite(b.b) ? b.b : (L.length ? L[L.length - 1].civil : nowZ().civil);
+  if (!L.length && !isFinite(b.a)) return emptyBox('Nothing to show yet.', 'Sync your calendar to begin.');
+  let w0 = weekStartCivil(a), w1 = weekStartCivil(z);
+  const weeks = []; const byWeek = groupCount(L, r => r.week);
+  let guard = 0;
+  for (let c = w0; c <= w1 && guard++ < 1200; c += 7 * DAY) weeks.push({ c, n: byWeek[c] || 0 });
+  if (!weeks.length) return emptyBox('Nothing to show yet.');
+  const max = Math.max(1, ...weeks.map(w => w.n));
+  const unit = 11, gap = 3, W = weeks.length * (unit + gap), H = 74, mid = H - 14;
+  const streak = longestStreak(Object.keys(byWeek).map(Number));
+  let out = '<svg viewBox="0 0 ' + W + ' ' + H + '" style="width:100%;min-width:' + Math.min(Math.max(W, 260), 3000) + 'px;height:' + H + 'px;display:block" role="img" aria-label="Lessons per week across the selected range">';
+  out += '<line x1="0" x2="' + W + '" y1="' + (mid + 1) + '" y2="' + (mid + 1) + '" stroke="#DEE2DD" stroke-width="1"/>';
+  weeks.forEach((w, i) => {
+    const inStreak = streak.len > 1 && w.c >= streak.from && w.c <= streak.to;
+    const h = w.n ? 5 + (mid - 12) * (w.n / max) : 3;
+    const x = i * (unit + gap);
+    const delay = Math.min(i * 6, 320);
+    out += '<rect class="vert" style="transform-origin:' + (x + unit / 2).toFixed(1) + 'px ' + mid + 'px;animation-delay:' + delay + 'ms" x="' + x + '" y="' + (mid - h).toFixed(1) + '" width="' + unit + '" height="' + h.toFixed(1) + '" rx="3" fill="' + (w.n ? ACCENT : '#DEE2DD') + '" fill-opacity="' + (w.n ? (inStreak ? 1 : .48) : 1) + '"/>';
+  });
+  const firstY = new Date(weeks[0].c).getUTCFullYear();
+  let lastLabel = '';
+  weeks.forEach((w, i) => {
+    const d = new Date(w.c);
+    const lbl = MON[d.getUTCMonth()] + (d.getUTCMonth() === 0 || i === 0 ? " '" + String(d.getUTCFullYear()).slice(2) : '');
+    const show = weeks.length <= 14 ? true : (d.getUTCDate() <= 7 && (weeks.length <= 60 || d.getUTCMonth() % 3 === 0));
+    if (show && lbl !== lastLabel) {
+      out += '<text x="' + (i * (unit + gap)) + '" y="' + (H - 1) + '" font-size="9.5" font-family="ui-monospace,monospace" fill="#767E7A">' + lbl + '</text>';
+      lastLabel = lbl;
+    }
+  });
+  void firstY;
+  return out + '</svg>';
+}
+
+/* ============================================================
+   APP SHELL
+   ============================================================ */
+const UI = { tab: 'overview', range: { preset: 'last12', a: '', b: '' }, clientKey: null,
+             sumMonth: null, sumYear: null, calMonth: null, busy: false, msg: null,
+             mergePick: [], clientQuery: '', auditMonth: null, booted: false };
+let ROWS = null;
+function rows() { if (!ROWS) ROWS = buildRows(); return ROWS; }
+function invalidate() { ROWS = null; _zc.clear(); }
+
+const TABS = [
+  { id: 'overview', label: 'Overview', ico: 'M3 12h4l3-8 4 16 3-8h4' },
+  { id: 'clients', label: 'Clients', ico: 'M16 19v-1a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v1M9 7a3 3 0 1 0 0 6 3 3 0 0 0 0-6M22 19v-1a4 4 0 0 0-3-3.9M16 4.1a3 3 0 0 1 0 5.8' },
+  { id: 'calendar', label: 'Calendar', ico: 'M3 5h18v16H3zM3 9h18M8 3v4M16 3v4' },
+  { id: 'review', label: 'Review', ico: 'M9 12l2 2 4-5M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18' },
+  { id: 'summaries', label: 'Summaries', ico: 'M6 3h9l5 5v13H6zM15 3v5h5M9 13h7M9 17h5' },
+  { id: 'settings', label: 'Settings', ico: 'M12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6M19.4 15a1.6 1.6 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.6 1.6 0 0 0-2.7 1.1V21a2 2 0 1 1-4 0v-.1A1.6 1.6 0 0 0 7 19.4a1.6 1.6 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1A1.6 1.6 0 0 0 3 15a1.6 1.6 0 0 0-1.5-1H1a2 2 0 1 1 0-4h.1A1.6 1.6 0 0 0 2.6 9a1.6 1.6 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1A1.6 1.6 0 0 0 7 4.6h.1A1.6 1.6 0 0 0 8 3.1V3a2 2 0 1 1 4 0v.1A1.6 1.6 0 0 0 15 4.6a1.6 1.6 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.6 1.6 0 0 0-.3 1.8v.1a1.6 1.6 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.6 1.6 0 0 0-1.5 1z' }
+];
+const ico = d => '<svg class="ico" viewBox="0 0 24 24"><path d="' + d + '"/></svg>';
+
+function reviewCount() { return rows().filter(r => r.cls === 'needs_review' && !r.removed && !state.reviewed[r.id]).length; }
+
+function renderNav() {
+  const rc = state.clientId ? reviewCount() : 0;
+  $('#rail').innerHTML = '<div style="padding:6px 10px 14px;display:flex;align-items:center;gap:9px">' + brandmark() +
+    '<span class="brandtext">Studio</span></div>' +
+    TABS.map(t => '<button class="railitem" data-act="tab" data-tab="' + t.id + '"' + (UI.tab === t.id ? ' aria-current="page"' : '') + '>' +
+      ico(t.ico) + '<span>' + t.label + '</span>' + (t.id === 'review' && rc ? '<span class="badge">' + rc + '</span>' : '') + '</button>').join('');
+  $('#tabbar').innerHTML = TABS.map(t => '<button class="tab" data-act="tab" data-tab="' + t.id + '"' + (UI.tab === t.id ? ' aria-current="page"' : '') + '>' +
+    ico(t.ico) + (t.id === 'review' && rc ? '<span class="dot"></span>' : '') + '<span>' + t.label + '</span></button>').join('');
+}
+function brandmark() {
+  return '<svg class="brandmark" viewBox="0 0 24 24" aria-hidden="true">' +
+    [4, 9, 14, 19].map((y, i) => '<rect x="' + (7 - i % 2 * 2) + '" y="' + y + '" width="' + (10 + i % 2 * 4) + '" height="3.4" rx="1.7" fill="' + ACCENT + '" opacity="' + (0.45 + i * 0.18) + '"/>').join('') + '</svg>';
+}
+function renderHeader() {
+  const st = state.lastSync ? 'Last synced ' + ago(state.lastSync) : (state.clientId ? 'Not synced yet' : 'Not connected');
+  $('#top').innerHTML = '<div class="tophead">' +
+    '<span style="display:flex;align-items:center;gap:8px" class="hide-lg">' + brandmark() + '</span>' +
+    '<div style="min-width:0"><div class="eyebrow" style="line-height:1.2">' + esc(TABS.find(t => t.id === UI.tab).label) + '</div>' +
+    '<div class="sync-txt">' + esc(UI.msg || st) + '</div></div>' +
+    '<div class="sync-state">' +
+    '<button class="btn sm" data-act="sync"' + (UI.busy ? ' disabled' : '') + '>' + (UI.busy ? 'Syncing…' : 'Sync now') + '</button>' +
+    '</div></div>' + (UI.busy ? '<div class="bar"><i style="width:100%;opacity:.6"></i></div>' : '');
+}
+
+function rangeChips() {
+  const P = [['thisMonth', 'This month'], ['lastMonth', 'Last month'], ['thisYear', 'This year'], ['last12', 'Last 12 months'], ['all', 'All time'], ['custom', 'Custom']];
+  let h = '<div class="chips">' + P.map(p => '<button class="chip" data-act="range" data-preset="' + p[0] + '" aria-pressed="' + (UI.range.preset === p[0]) + '">' + p[1] + '</button>').join('') + '</div>';
+  if (UI.range.preset === 'custom') h += '<div class="row2" style="margin-top:10px"><label class="f" style="margin:0"><span class="lab">From</span><input type="date" data-act="cfrom" value="' + esc(UI.range.a) + '"></label><label class="f" style="margin:0"><span class="lab">To</span><input type="date" data-act="cto" value="' + esc(UI.range.b) + '"></label></div>';
+  return h;
+}
+
+/* ---------------- Overview ---------------- */
+function viewOverview() {
+  const all = rows(), b = boundsFor(UI.range);
+  const L = all.filter(r => isLesson(r) && inRange(r, b));
+  const v = volume(L, b), sc = schedule(L), cl = clientTable(all, L), tr = monthSeries(L, b), ch = changeStats(all);
+  const rc = reviewCount();
+
+  let h = rangeChips();
+  h += '<div class="spine-wrap" style="margin-top:14px"><div class="spine-legend"><span class="eyebrow">Weeks taught</span>' +
+    '<span class="note">' + (v.streak.len > 1 ? v.streak.len + '-week streak · ' + prettyDate(v.streak.from).slice(4) + ' → ' + prettyDate(v.streak.to).slice(4) : 'no streak yet') + '</span></div>' +
+    '<div class="spine-scroll">' + svgSpine(L, b) + '</div></div>';
+
+  h += '<div class="kpis">' +
+    kpi('Lessons taught', v.lessons, b.label) +
+    kpi('Teaching hours', fmtHrs(v.mins), round1(v.avgLen) + ' min average') +
+    kpi('Active clients', cl.uniqueRange, cl.uniqueAll + ' on the books') +
+    kpi('This month', ch.curN, spanChange(ch.mom, 'vs ' + prettyMonth(ch.prev)) + ' · ' + spanChange(ch.yoy, 'vs last year')) +
+    '</div>';
+
+  if (rc) h += '<div class="card" style="border-color:#EFDCAE;background:#FDFAF2;display:flex;gap:12px;align-items:center;flex-wrap:wrap">' +
+    '<div style="flex:1;min-width:180px"><b>' + rc + (rc === 1 ? ' event needs' : ' events need') + ' a decision.</b><div style="font-size:12.5px;color:var(--muted);margin-top:2px">They sit between the rules. Your answer sticks for good.</div></div>' +
+    '<button class="btn" data-act="tab" data-tab="review">Open review queue</button></div>';
+
+  h += '<div class="charts" style="margin-top:14px">';
+  h += card('Lessons per month', svgLine(tr.series, tr.roll, { label: 'lessons per month', empty: 'No lessons in this range.' }), 'dashed line = 3-month average', true);
+  h += card('Busiest day', svgBar(DOW_ORDER.map(d => ({ label: DOW[d], n: sc.byDow[d] })), { highlight: sc.busiestDow === null ? -1 : DOW_ORDER.indexOf(sc.busiestDow), label: 'lessons by weekday' }), sc.busiestDow === null ? '' : DOW[sc.busiestDow] + ' leads');
+  h += card('Busiest hour', svgBar(sc.hourBuckets.map(x => ({ label: pad2(x.h), n: x.n })), { label: 'lessons by start hour' }), sc.busiestHour === null ? '' : 'peak at ' + pad2(sc.busiestHour) + ':00');
+  h += card('When you teach', '<div class="scrollx">' + svgHeat(sc.heat, sc.hLo, sc.hHi) + '</div>', 'darker = more lessons', true);
+  h += card('Cumulative', svgLine(tr.cum.map(c => ({ mk: c.mk, n: c.n })), null, { label: 'cumulative lessons', empty: 'Nothing yet.' }), 'lessons to date');
+  h += card('Top clients', miniBoard(cl.board.slice(0, 6)), cl.board.length > 6 ? cl.board.length + ' active' : '');
+  h += '</div>';
+
+  h += '<div class="card" style="margin-top:14px"><div class="chart-head"><h2>Records</h2></div>' +
+    '<div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(150px,1fr))">' +
+    rec('Avg lessons / week', round1(v.perWeek)) +
+    rec('Longest streak', v.streak.len + (v.streak.len === 1 ? ' week' : ' weeks')) +
+    rec('Busiest day', sc.topDay ? prettyDate(+sc.topDay.key) + ' · ' + sc.topDay.n : '—') +
+    rec('Busiest week', sc.topWeek ? 'week of ' + prettyDate(+sc.topWeek.key).slice(4) + ' · ' + sc.topWeek.n : '—') +
+    rec('Busiest month', sc.topMonth ? prettyMonth(sc.topMonth.key) + ' · ' + sc.topMonth.n : '—') +
+    rec('Avg lessons / client', round1(cl.avgPerClient)) +
+    '</div></div>';
+  return h;
+}
+function kpi(label, val, sub) {
+  return '<div class="kpi"><div class="k-label">' + esc(label) + '</div><div class="k-val">' + (typeof val === 'number' ? val.toLocaleString() : esc(val)) + '</div><div class="k-sub">' + (sub || '') + '</div></div>';
+}
+function spanChange(p, tail) {
+  if (p === null || !isFinite(p)) return '<span style="color:var(--muted)">— ' + tail + '</span>';
+  return '<span class="' + (p >= 0 ? 'up' : 'down') + '">' + pctStr(p) + '</span> ' + tail;
+}
+function card(title, body, note, wide) {
+  return '<section class="card' + (wide ? ' wide' : '') + '"><div class="chart-head"><h2>' + esc(title) + '</h2>' + (note ? '<span class="note">' + note + '</span>' : '') + '</div>' + body + '</section>';
+}
+function rec(l, v) { return '<div><div class="eyebrow">' + esc(l) + '</div><div class="num" style="font-size:16px;margin-top:3px">' + esc(String(v)) + '</div></div>'; }
+function miniBoard(list) {
+  if (!list.length) return emptyBox('No clients in this range.');
+  const max = list[0].n;
+  return '<div class="stack">' + list.map(c =>
+    '<button data-act="client" data-key="' + esc(c.key) + '" style="display:flex;align-items:center;gap:10px;width:100%;text-align:left">' +
+    '<span style="flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:14px">' + esc(c.display) + '</span>' +
+    '<span style="flex:0 0 88px;height:7px;background:var(--sunk);border-radius:99px;overflow:hidden"><i style="display:block;height:100%;width:' + Math.round(100 * c.n / max) + '%;background:' + ACCENT + '"></i></span>' +
+    '<span class="num" style="font-size:13px;width:26px;text-align:right">' + c.n + '</span></button>').join('') + '</div>';
+}
+
+/* ---------------- Clients ---------------- */
+function viewClients() {
+  if (UI.clientKey) return viewClientDetail(UI.clientKey);
+  const all = rows(), b = boundsFor(UI.range);
+  const L = all.filter(r => isLesson(r) && inRange(r, b));
+  const cl = clientTable(all, L);
+  const q = UI.clientQuery.trim().toLowerCase();
+  const board = q ? cl.board.filter(c => c.display.toLowerCase().includes(q) || c.key.includes(q)) : cl.board;
+
+  let h = rangeChips();
+  h += '<div class="kpis">' +
+    kpi('Active clients', cl.uniqueRange, 'in ' + b.label.toLowerCase()) +
+    kpi('On the books', cl.uniqueAll, 'all time') +
+    kpi('Avg lessons each', round1(cl.avgPerClient), 'in range') +
+    kpi('Median lifespan', Math.round(cl.medianLifespan) + 'd', 'first → last lesson') + '</div>';
+
+  if (cl.atRisk.length) {
+    h += '<section class="card" style="border-color:#E9CFC8"><div class="chart-head"><h2>Quiet lately</h2>' +
+      '<span class="note">3+ lessons, none in ' + S().atRiskDays + '+ days</span></div><div class="scrollx"><table class="tbl"><thead><tr><th>Client</th><th class="n">Lessons</th><th class="n">Last seen</th><th class="n">Days</th></tr></thead><tbody>' +
+      cl.atRisk.map(c => '<tr class="click" data-act="client" data-key="' + esc(c.key) + '"><td>' + esc(c.display) + '</td><td class="n">' + c.n + '</td><td class="n">' + keyOfCivil(c.last) + '</td><td class="n" style="color:var(--warn)">' + c.daysSince + '</td></tr>').join('') +
+      '</tbody></table></div></section>';
+  }
+
+  h += '<section class="card"><div class="chart-head"><h2>Leaderboard</h2><span class="note">' + board.length + ' shown</span></div>' +
+    '<input type="text" data-act="cq" value="' + esc(UI.clientQuery) + '" placeholder="Search clients" style="margin-bottom:12px">' +
+    (board.length ? '<div class="scrollx"><table class="tbl"><thead><tr><th style="width:26px"></th><th>Client</th><th class="n">Lessons</th><th class="n">Hours</th><th class="n">Lifetime</th></tr></thead><tbody>' +
+      board.map(c => '<tr class="click" data-act="client" data-key="' + esc(c.key) + '">' +
+        '<td><input type="checkbox" data-act="pick" data-key="' + esc(c.key) + '"' + (UI.mergePick.includes(c.key) ? ' checked' : '') + '></td>' +
+        '<td>' + esc(c.display) + '</td><td class="n">' + c.n + '</td><td class="n">' + fmtHrs(c.mins) + '</td><td class="n" style="color:var(--muted)">' + c.lifeN + '</td></tr>').join('') +
+      '</tbody></table></div>' : emptyBox('No clients match.', 'Try a wider date range or clear the search.')) +
+    (UI.mergePick.length >= 2 ? '<div style="margin-top:12px;padding:12px;background:var(--sunk);border-radius:var(--r)"><div style="font-size:13px;margin-bottom:8px">Merge <b>' + UI.mergePick.map(k => esc(displayName(k))).join('</b>, <b>') + '</b> into one client. Keep the name:</div><div class="wrapchips">' +
+      UI.mergePick.map(k => '<button class="btn sm" data-act="domerge" data-key="' + esc(k) + '">' + esc(displayName(k)) + '</button>').join('') +
+      '</div></div>' : (UI.mergePick.length === 1 ? '<div class="mono-sm" style="margin-top:10px">Tick one more to merge.</div>' : '<div class="mono-sm" style="margin-top:10px">Tick two or more rows to merge duplicates.</div>')) +
+    '</section>';
+
+  const merged = Object.keys(state.merges);
+  if (merged.length) h += '<section class="card"><div class="chart-head"><h2>Merged names</h2></div><div class="wrapchips">' +
+    merged.map(a => '<span class="tagx">' + esc(a) + ' → ' + esc(displayName(canon(a))) + '<button data-act="unmerge" data-key="' + esc(a) + '" title="Split back apart">×</button></span>').join('') + '</div></section>';
+
+  h += '<section class="card"><div class="chart-head"><h2>New vs returning</h2><span class="note">by month</span></div>' + newVsRet(cl.newVsReturning) + '</section>';
+  return h;
+}
+function newVsRet(nvr) {
+  if (!nvr.length) return emptyBox('No months in this range.');
+  const W = 640, H = 190, T = 10, B = 28, L = 6;
+  const max = Math.max(1, ...nvr.map(m => m.nw + m.rt));
+  const bw = (W - L * 2) / nvr.length;
+  let out = '<svg viewBox="0 0 ' + W + ' ' + H + '" style="width:100%;height:auto;display:block" role="img" aria-label="new versus returning clients by month">';
+  nvr.forEach((m, i) => {
+    const x = L + i * bw + bw * .18, w = bw * .64;
+    const hR = (H - T - B) * (m.rt / max), hN = (H - T - B) * (m.nw / max);
+    out += '<rect x="' + x.toFixed(1) + '" y="' + (H - B - hR).toFixed(1) + '" width="' + w.toFixed(1) + '" height="' + hR.toFixed(1) + '" rx="2" fill="' + ACC_SOFT + '"/>';
+    out += '<rect x="' + x.toFixed(1) + '" y="' + (H - B - hR - hN).toFixed(1) + '" width="' + w.toFixed(1) + '" height="' + hN.toFixed(1) + '" rx="2" fill="' + GREEN + '"/>';
+  });
+  const step = Math.ceil(nvr.length / 8);
+  nvr.forEach((m, i) => { if (i % step) return; const mm = +m.mk.split('-')[1]; out += '<text x="' + (L + i * bw + bw / 2).toFixed(1) + '" y="' + (H - 9) + '" text-anchor="middle" font-size="10.5" font-family="ui-monospace,monospace" fill="#767E7A">' + MON[mm - 1] + '</text>'; });
+  out += '</svg><div class="mono-sm" style="margin-top:6px"><span style="color:' + GREEN + '">■</span> new &nbsp; <span style="color:' + ACC_SOFT + '">■</span> returning</div>';
+  return out;
+}
+
+function viewClientDetail(key) {
+  const all = rows();
+  const mine = all.filter(r => isLesson(r) && r.keys.includes(key)).sort((a, b) => a.civil - b.civil);
+  const disp = displayName(key);
+  if (!mine.length) { UI.clientKey = null; return viewClients(); }
+  const mins = sum(mine.map(r => r.dur));
+  const cad = cadenceOf(mine.map(r => r.civil));
+  const first = mine[0].civil, last = mine[mine.length - 1].civil;
+  const today = nowZ().civil;
+  const byM = groupCount(mine, r => r.monthKey);
+  const mk = []; { let y = new Date(first).getUTCFullYear(), m = new Date(first).getUTCMonth() + 1; const ey = new Date(last).getUTCFullYear(), em = new Date(last).getUTCMonth() + 1; let g = 0; while ((y < ey || (y === ey && m <= em)) && g++ < 200) { mk.push(y + '-' + pad2(m)); m++; if (m > 12) { m = 1; y++; } } }
+
+  let h = '<button class="btn sm ghost" data-act="clients" style="margin-bottom:12px">← All clients</button>';
+  h += '<h1 style="margin-bottom:2px">' + esc(disp) + '</h1><div class="mono-sm" style="margin-bottom:14px">' + esc(key) + '</div>';
+  h += '<div class="kpis">' +
+    kpi('Lessons', mine.length, 'all time') +
+    kpi('Hours', fmtHrs(mins), round1(mins / mine.length) + ' min average') +
+    kpi('Cadence', cad ? Math.round(cad) + 'd' : '—', 'between lessons') +
+    kpi('Last seen', Math.round((today - last) / DAY) + 'd', 'ago') + '</div>';
+  h += '<section class="card"><div class="chart-head"><h2>Rhythm</h2><span class="note">' + keyOfCivil(first) + ' → ' + keyOfCivil(last) + '</span></div>' +
+    svgLine(mk.map(k => ({ mk: k, n: byM[k] || 0 })), null, { label: 'lessons per month', h: 170 }) + '</section>';
+  h += '<section class="card"><div class="chart-head"><h2>Every lesson</h2><span class="note">' + mine.length + '</span></div><div class="scrollx"><table class="tbl"><thead><tr><th>Date</th><th class="n">Start</th><th class="n">Min</th><th>Title</th></tr></thead><tbody>' +
+    mine.slice().reverse().map(r => '<tr><td class="num" style="font-size:12.5px">' + prettyDate(r.civil) + '</td><td class="n">' + r.z.hhmm + '</td><td class="n">' + Math.round(r.dur) + '</td><td>' + esc(r.title) + (r.group ? ' <span class="pill group">duo</span>' : '') + '</td></tr>').join('') +
+    '</tbody></table></div><button class="btn sm" style="margin-top:12px" data-act="exportClient" data-key="' + esc(key) + '">Download CSV</button></section>';
+  return h;
+}
+
+/* ---------------- Calendar ---------------- */
+function viewCalendar() {
+  const all = rows();
+  const n = nowZ();
+  if (!UI.calMonth) UI.calMonth = n.y + '-' + pad2(n.m);
+  const [y, m] = UI.calMonth.split('-').map(Number);
+  const L = all.filter(r => isLesson(r) && r.monthKey === UI.calMonth);
+  const byDay = {}; for (const r of L) (byDay[r.z.d] = byDay[r.z.d] || []).push(r);
+  const first = civilOf(y, m, 1), lead = (new Date(first).getUTCDay() + 6) % 7, dim = daysInMonth(y, m);
+
+  let h = '<div class="split" style="margin-bottom:14px"><button class="btn sm" data-act="calStep" data-d="-1">←</button>' +
+    '<h1 style="font-size:21px;flex:1;text-align:center">' + prettyMonth(UI.calMonth) + '</h1>' +
+    '<button class="btn sm" data-act="calStep" data-d="1">→</button></div>';
+  h += '<div class="card"><div class="cal">' + DOW_ORDER.map(d => '<div class="dow">' + DOW[d][0] + '</div>').join('');
+  for (let i = 0; i < lead; i++) h += '<div class="cell off"></div>';
+  for (let d = 1; d <= dim; d++) {
+    const list = byDay[d] || [];
+    const today = (y === n.y && m === n.m && d === n.d);
+    h += '<div class="cell' + (list.length ? ' has' : '') + (today ? ' today' : '') + '"' + (list.length ? ' data-act="calDay" data-d="' + d + '"' : '') + '>' +
+      '<span class="d">' + d + '</span>' + (list.length ? '<span class="c">' + list.length + '</span>' : '') + '</div>';
+  }
+  h += '</div><div class="mono-sm" style="margin-top:12px">' + L.length + ' lessons · ' + fmtHrs(sum(L.map(r => r.dur))) + '</div></div>';
+
+  if (UI.calDay && byDay[UI.calDay]) {
+    h += '<section class="card"><div class="chart-head"><h2>' + prettyDate(civilOf(y, m, UI.calDay)) + '</h2></div>' +
+      '<div class="stack">' + byDay[UI.calDay].sort((a, b) => a.s < b.s ? -1 : 1).map(r =>
+        '<div class="split"><span class="num" style="width:52px">' + r.z.hhmm + '</span><span class="grow">' + esc(r.title) + '</span><span class="num" style="color:var(--muted)">' + Math.round(r.dur) + 'm</span></div>').join('') + '</div></section>';
+  }
+  const dayAll = all.filter(r => r.monthKey === UI.calMonth && !isLesson(r) && !r.removed);
+  h += '<section class="card"><div class="chart-head"><h2>Not counted this month</h2><span class="note">' + dayAll.length + '</span></div>' +
+    (dayAll.length ? '<div class="scrollx"><table class="tbl"><tbody>' + dayAll.map(r =>
+      '<tr><td class="num" style="font-size:12px;white-space:nowrap">' + keyOfCivil(r.civil) + ' ' + r.z.hhmm + '</td><td>' + esc(r.title) + '</td><td><span class="pill ' + (r.cls === 'needs_review' ? 'review' : 'no') + '">' + (r.cls === 'needs_review' ? 'review' : 'not a lesson') + '</span></td>' +
+      '<td style="text-align:right"><button class="btn sm yes" data-act="mark" data-id="' + esc(r.id) + '" data-cls="lesson">Is a lesson</button></td></tr>').join('') + '</tbody></table></div>' : emptyBox('Everything this month counted as a lesson.')) + '</section>';
+  return h;
+}
+
+/* ---------------- Review ---------------- */
+function viewReview() {
+  const all = rows();
+  const q = all.filter(r => r.cls === 'needs_review' && !r.removed && !state.reviewed[r.id]).sort((a, b) => b.s < a.s ? -1 : 1);
+  const recent = all.filter(r => state.overrides[r.id]).sort((a, b) => b.s < a.s ? -1 : 1).slice(0, 40);
+  let h = '<h1 style="margin-bottom:4px">Review queue</h1><p style="color:var(--muted);font-size:13.5px;margin:0 0 16px;line-height:1.55">These sit between the rules — right time but odd length, or a name outside your usual window. Your answer overrides the rules from now on, and confirming a lesson adds that name to your client list.</p>';
+  h += '<section class="card">' + (q.length ? q.map(revRow).join('') : emptyBox('Nothing waiting.', 'Every synced event has a clear verdict.')) + '</section>';
+  if (q.length) h += '<div class="mono-sm" style="margin-top:10px">' + q.length + ' waiting · oldest ' + keyOfCivil(q[q.length - 1].civil) + '</div>';
+
+  if (recent.length) h += '<section class="card" style="margin-top:14px"><div class="chart-head"><h2>Your decisions</h2><span class="note">' + Object.keys(state.overrides).length + ' total</span></div>' +
+    '<div class="scrollx"><table class="tbl"><tbody>' + recent.map(r =>
+      '<tr><td class="num" style="font-size:12px;white-space:nowrap">' + keyOfCivil(r.civil) + '</td><td>' + esc(r.title) + '</td>' +
+      '<td><span class="pill ' + (r.cls === 'lesson' ? 'lesson' : 'no') + '">' + (r.cls === 'lesson' ? 'lesson' : 'not a lesson') + '</span></td>' +
+      '<td style="text-align:right"><button class="btn sm ghost" data-act="unmark" data-id="' + esc(r.id) + '">Undo</button></td></tr>').join('') + '</tbody></table></div></section>';
+  return h;
+}
+function revRow(r) {
+  return '<div class="rev"><div class="who"><div class="t">' + esc(r.title) + '</div>' +
+    '<div class="m">' + prettyDate(r.civil) + ' · ' + r.z.hhmm + ' · ' + Math.round(r.dur) + ' min</div>' +
+    '<div class="r">' + r.why.map(esc).join(' &nbsp;·&nbsp; ') + '</div></div>' +
+    '<div class="acts"><button class="btn sm yes" data-act="mark" data-id="' + esc(r.id) + '" data-cls="lesson">Lesson</button>' +
+    '<button class="btn sm no" data-act="mark" data-id="' + esc(r.id) + '" data-cls="not_lesson">Not</button></div></div>';
+}
+
+/* ---------------- Summaries & the month audit ---------------- */
+function monthSummary(mk) {
+  const all = rows();
+  const L = all.filter(r => isLesson(r) && r.monthKey === mk);
+  const [y, m] = mk.split('-').map(Number);
+  const py = m === 1 ? y - 1 : y, pm = m === 1 ? 12 : m - 1;
+  const pmk = py + '-' + pad2(pm);
+  const P = all.filter(r => isLesson(r) && r.monthKey === pmk);
+  const keys = uniq([].concat(...L.map(r => r.keys)));
+  const pkeys = uniq([].concat(...P.map(r => r.keys)));
+  const lifeFirst = {};
+  for (const r of all) if (isLesson(r)) for (const k of r.keys) if (lifeFirst[k] === undefined || r.civil < lifeFirst[k]) lifeFirst[k] = r.civil;
+  const firstOf = k => { const d = new Date(lifeFirst[k]); return d.getUTCFullYear() + '-' + pad2(d.getUTCMonth() + 1); };
+  const nw = keys.filter(k => firstOf(k) === mk);
+  const lost = pkeys.filter(k => !keys.includes(k));
+  const byDow = [0,0,0,0,0,0,0]; for (const r of L) byDow[r.dow]++;
+  const per = {}; for (const r of L) for (const k of r.keys) per[k] = (per[k] || { n: 0, mins: 0, k: k }), per[k].n++, per[k].mins += r.dur;
+  const top = Object.values(per).sort((a, b) => b.n - a.n).slice(0, 5);
+  const mins = sum(L.map(r => r.dur)), pmins = sum(P.map(r => r.dur));
+  return { mk, pmk, L, lessons: L.length, mins, clients: keys.length, newClients: nw, lost, top,
+           busiestDow: L.length ? byDow.indexOf(Math.max(...byDow)) : null,
+           prevLessons: P.length, prevMins: pmins, dLessons: pct(L.length, P.length), dHours: pct(mins, pmins) };
+}
+function yearSummary(y) {
+  const all = rows();
+  const L = all.filter(r => isLesson(r) && r.year === y);
+  const P = all.filter(r => isLesson(r) && r.year === y - 1);
+  const months = []; for (let m = 1; m <= 12; m++) { const mk = y + '-' + pad2(m); const rs = L.filter(r => r.monthKey === mk); months.push({ mk, n: rs.length, mins: sum(rs.map(r => r.dur)), clients: uniq([].concat(...rs.map(r => r.keys))).length }); }
+  const active = months.filter(m => m.n);
+  const keys = uniq([].concat(...L.map(r => r.keys)));
+  const pkeys = uniq([].concat(...P.map(r => r.keys)));
+  const per = {}; for (const r of L) for (const k of r.keys) per[k] = (per[k] || { n: 0, mins: 0, k: k }), per[k].n++, per[k].mins += r.dur;
+  const roster = Object.values(per).sort((a, b) => b.n - a.n);
+  const repeat = roster.filter(c => c.n >= 2).length;
+  const carried = keys.filter(k => pkeys.includes(k)).length;
+  const mins = sum(L.map(r => r.dur));
+  return { y, L, lessons: L.length, mins, months, roster, keys,
+           best: active.length ? active.reduce((a, c) => c.n > a.n ? c : a) : null,
+           worst: active.length ? active.reduce((a, c) => c.n < a.n ? c : a) : null,
+           repeatRate: roster.length ? repeat / roster.length * 100 : 0,
+           carryRate: pkeys.length ? carried / pkeys.length * 100 : null,
+           prevLessons: P.length, dLessons: pct(L.length, P.length) };
+}
+
+function viewSummaries() {
+  const all = rows(), n = nowZ();
+  if (!UI.sumMonth) UI.sumMonth = n.y + '-' + pad2(n.m);
+  if (!UI.sumYear) UI.sumYear = n.y;
+  if (!UI.auditMonth) UI.auditMonth = UI.sumMonth;
+  const yrs = uniq(all.filter(isLesson).map(r => r.year)).sort((a, b) => b - a);
+  if (!yrs.length) yrs.push(n.y);
+  const S1 = monthSummary(UI.sumMonth), Y = yearSummary(+UI.sumYear);
+
+  let h = '<section class="card"><div class="chart-head"><h2>Monthly summary</h2>' +
+    '<span class="note"><input type="month" data-act="sumMonth" value="' + esc(UI.sumMonth) + '" style="width:auto;padding:3px 7px;font-size:12px"></span></div>' +
+    '<div class="kpis" style="margin:0 0 14px">' +
+    kpi('Lessons', S1.lessons, spanChange(S1.dLessons, 'vs ' + prettyMonth(S1.pmk))) +
+    kpi('Hours', fmtHrs(S1.mins), spanChange(S1.dHours, 'vs prev')) +
+    kpi('Clients', S1.clients, S1.newClients.length + ' new · ' + S1.lost.length + ' lapsed') +
+    kpi('Busiest day', S1.busiestDow === null ? '—' : DOW[S1.busiestDow], 'most lessons') + '</div>' +
+    (S1.top.length ? '<table class="tbl"><thead><tr><th>Top clients</th><th class="n">Lessons</th><th class="n">Hours</th></tr></thead><tbody>' +
+      S1.top.map(c => '<tr class="click" data-act="client" data-key="' + esc(c.k) + '"><td>' + esc(displayName(c.k)) + '</td><td class="n">' + c.n + '</td><td class="n">' + fmtHrs(c.mins) + '</td></tr>').join('') + '</tbody></table>' : emptyBox('No lessons in ' + prettyMonth(UI.sumMonth) + '.')) +
+    (S1.newClients.length ? '<div style="margin-top:12px"><span class="eyebrow">New this month</span><div class="wrapchips" style="margin-top:6px">' + S1.newClients.map(k => '<span class="tagx" style="padding-right:11px">' + esc(displayName(k)) + '</span>').join('') + '</div></div>' : '') +
+    '<div class="split" style="margin-top:14px"><button class="btn sm" data-act="expMonthCsv">Download month CSV</button>' +
+    (S().driveOn ? '<button class="btn sm" data-act="expMonthDrive">Send to Drive</button>' : '') + '</div></section>';
+
+  h += '<section class="card"><div class="chart-head"><h2>Yearly summary</h2><span class="note"><select data-act="sumYear" style="width:auto;padding:3px 7px;font-size:12px">' +
+    yrs.map(v => '<option value="' + v + '"' + (+UI.sumYear === v ? ' selected' : '') + '>' + v + '</option>').join('') + '</select></span></div>' +
+    '<div class="kpis" style="margin:0 0 14px">' +
+    kpi('Lessons', Y.lessons, spanChange(Y.dLessons, 'vs ' + (Y.y - 1))) +
+    kpi('Hours', fmtHrs(Y.mins), round1(Y.lessons ? Y.mins / Y.lessons : 0) + ' min average') +
+    kpi('Clients', Y.roster.length, Math.round(Y.repeatRate) + '% came back') +
+    kpi('Kept from ' + (Y.y - 1), Y.carryRate === null ? '—' : Math.round(Y.carryRate) + '%', 'of last year\'s clients') + '</div>' +
+    svgBar(Y.months.map(m => ({ label: MON[+m.mk.split('-')[1] - 1][0], n: m.n })), { label: 'lessons by month' }) +
+    '<div class="grid" style="grid-template-columns:1fr 1fr;margin-top:12px">' +
+    rec('Best month', Y.best ? prettyMonth(Y.best.mk) + ' · ' + Y.best.n : '—') +
+    rec('Quietest month', Y.worst ? prettyMonth(Y.worst.mk) + ' · ' + Y.worst.n : '—') + '</div>' +
+    (Y.roster.length ? '<div class="scrollx" style="margin-top:14px"><table class="tbl"><thead><tr><th>Roster</th><th class="n">Lessons</th><th class="n">Hours</th></tr></thead><tbody>' +
+      Y.roster.map(c => '<tr class="click" data-act="client" data-key="' + esc(c.k) + '"><td>' + esc(displayName(c.k)) + '</td><td class="n">' + c.n + '</td><td class="n">' + fmtHrs(c.mins) + '</td></tr>').join('') + '</tbody></table></div>' : '') +
+    '<div class="split" style="margin-top:14px"><button class="btn sm" data-act="expYearCsv">Download year CSV</button>' +
+    (S().driveOn ? '<button class="btn sm" data-act="expYearDrive">Send to Drive</button>' : '') + '</div></section>';
+
+  h += auditSection();
+
+  h += '<section class="card"><div class="chart-head"><h2>Raw data</h2></div>' +
+    '<p style="font-size:13px;color:var(--muted);margin:0 0 12px;line-height:1.55">Every synced event with its verdict and the reason for it — the same table the app does its maths on.</p>' +
+    '<div class="split"><button class="btn sm" data-act="expAll">All classified events (CSV)</button>' +
+    '<button class="btn sm" data-act="expClients">Client leaderboard (CSV)</button>' +
+    '<button class="btn sm" data-act="expBackup">Full backup (JSON)</button></div></section>';
+  return h;
+}
+
+function auditSection() {
+  const all = rows();
+  const L = all.filter(r => isLesson(r) && r.monthKey === UI.auditMonth).sort((a, b) => a.s < b.s ? -1 : 1);
+  const mins = sum(L.map(r => r.dur));
+  const skipped = all.filter(r => r.monthKey === UI.auditMonth && !isLesson(r) && !r.removed);
+  return '<section class="card"><div class="chart-head"><h2>Check against your calendar</h2>' +
+    '<span class="note"><input type="month" data-act="auditMonth" value="' + esc(UI.auditMonth) + '" style="width:auto;padding:3px 7px;font-size:12px"></span></div>' +
+    '<p style="font-size:13px;color:var(--muted);margin:0 0 12px;line-height:1.55">Open Google Calendar beside this and read down. Anything wrong, fix it here — the change sticks through every future sync.</p>' +
+    (L.length ? '<div class="scrollx"><table class="tbl"><thead><tr><th>Date</th><th class="n">Start</th><th class="n">End</th><th class="n">Min</th><th>Title</th><th>Client</th><th>Why</th><th></th></tr></thead><tbody>' +
+      L.map(r => {
+        const ze = zoned(r.e, S().tz);
+        return '<tr><td class="num" style="font-size:12px;white-space:nowrap">' + prettyDate(r.civil) + '</td><td class="n">' + r.z.hhmm + '</td><td class="n">' + ze.hhmm + '</td><td class="n">' + Math.round(r.dur) + '</td>' +
+          '<td>' + esc(r.title) + (r.tags.length ? ' <span class="pill">' + r.tags.map(esc).join(' · ') + '</span>' : '') + '</td>' +
+          '<td>' + r.people.map(p => esc(displayName(p.key))).join(' + ') + (r.group ? ' <span class="pill group">duo</span>' : '') + '</td>' +
+          '<td><span class="pill lesson">' + srcLabel(r.source) + '</span></td>' +
+          '<td style="text-align:right"><button class="btn sm no" data-act="mark" data-id="' + esc(r.id) + '" data-cls="not_lesson">Not</button></td></tr>';
+      }).join('') +
+      '</tbody></table></div>' : emptyBox('No lessons counted in ' + prettyMonth(UI.auditMonth) + '.')) +
+    '<div class="rulebox" style="margin-top:14px"><b>' + L.length + ' lessons · ' + fmtHrs(mins) + ' · ' + round1(L.length ? mins / L.length : 0) + ' min average</b><br>' +
+    '<span style="font-size:12.5px;color:var(--muted)">Times shown in ' + esc(S().tz) + '. ' + skipped.length + ' other event' + (skipped.length === 1 ? '' : 's') + ' this month were not counted.</span></div>' +
+    (skipped.length ? '<details style="margin-top:12px"><summary style="cursor:pointer;font-size:13px;color:var(--accent)">Show the ' + skipped.length + ' skipped</summary><div class="scrollx" style="margin-top:8px"><table class="tbl"><tbody>' +
+      skipped.map(r => '<tr><td class="num" style="font-size:12px;white-space:nowrap">' + keyOfCivil(r.civil) + ' ' + r.z.hhmm + '</td><td>' + esc(r.title) + '</td><td class="mono-sm">' + esc(r.why ? r.why.join(' · ') : srcLabel(r.source)) + '</td>' +
+        '<td style="text-align:right"><button class="btn sm yes" data-act="mark" data-id="' + esc(r.id) + '" data-cls="lesson">Lesson</button></td></tr>').join('') + '</tbody></table></div></details>' : '') +
+    '<div style="margin-top:12px"><button class="btn sm" data-act="expAudit">Download this month (CSV)</button></div></section>';
+}
+function srcLabel(s) { return { manual: 'you decided', allowlist: 'known client', blocklist: 'blocked title', keyword: 'keyword', heuristic: 'rules' }[s] || s; }
+
+/* ---------------- exports ---------------- */
+function lessonCsvRows(L) {
+  const out = [['date', 'weekday', 'start', 'end', 'minutes', 'title', 'clients', 'tags', 'group', 'why', 'timezone', 'event_id']];
+  for (const r of L) out.push([keyOfCivil(r.civil), DOW[r.dow], r.z.hhmm, zoned(r.e, S().tz).hhmm, Math.round(r.dur), r.title,
+    r.people.map(p => displayName(p.key)).join(' + '), r.tags.join(' | '), r.group ? 'yes' : '', srcLabel(r.source), S().tz, r.id]);
+  return out;
+}
+function doExport(what) {
+  const all = rows(), b = boundsFor(UI.range);
+  if (what === 'all') {
+    const o = [['date', 'start', 'minutes', 'title', 'classification', 'source', 'clients', 'removed', 'event_id']];
+    for (const r of all) o.push([keyOfCivil(r.civil), r.z.hhmm, Math.round(r.dur), r.title, r.cls, srcLabel(r.source), r.keys.map(displayName).join(' + '), r.removed ? 'yes' : '', r.id]);
+    return download('studio-all-events.csv', csv(o));
+  }
+  if (what === 'clients') {
+    const cl = clientTable(all, all.filter(r => isLesson(r) && inRange(r, b)));
+    const o = [['client', 'lessons_in_range', 'hours_in_range', 'lifetime_lessons', 'first_lesson', 'last_lesson', 'avg_days_between']];
+    for (const c of cl.board) { const lf = cl.lifeMap[c.key]; o.push([c.display, c.n, round1(c.mins / 60), c.lifeN, keyOfCivil(c.lifeFirst), keyOfCivil(c.lifeLast), lf && lf.dates ? Math.round(cadenceOf(lf.dates) || 0) : '']); }
+    return download('studio-clients.csv', csv(o));
+  }
+  if (what === 'audit') return download('studio-' + UI.auditMonth + '.csv', csv(lessonCsvRows(all.filter(r => isLesson(r) && r.monthKey === UI.auditMonth))));
+  if (what === 'month') return download('studio-' + UI.sumMonth + '.csv', csv(lessonCsvRows(all.filter(r => isLesson(r) && r.monthKey === UI.sumMonth))));
+  if (what === 'year') return download('studio-' + UI.sumYear + '.csv', csv(lessonCsvRows(all.filter(r => isLesson(r) && r.year === +UI.sumYear))));
+  if (what === 'backup') return download('studio-backup.json', JSON.stringify({ v: 1, saved: new Date().toISOString(), state: stripState() }, null, 1), 'application/json');
+}
+function exportClientCsv(key) {
+  const mine = rows().filter(r => isLesson(r) && r.keys.includes(key));
+  download('studio-' + key.replace(/[^\w가-힣]+/g, '-') + '.csv', csv(lessonCsvRows(mine)));
+}
+async function driveFind(name) {
+  const q = "name = '" + name.replace(/'/g, "\\'") + "' and trashed = false";
+  try { const j = await gfetch('https://www.googleapis.com/drive/v3/files?fields=files(id)&pageSize=1&q=' + encodeURIComponent(q)); return (j.files && j.files[0]) ? j.files[0].id : null; }
+  catch (e) { return null; }
+}
+async function driveExport(kind) {
+  const all = rows();
+  const name = kind === 'month' ? UI.sumMonth : String(UI.sumYear);
+  const L = kind === 'month' ? all.filter(r => isLesson(r) && r.monthKey === UI.sumMonth) : all.filter(r => isLesson(r) && r.year === +UI.sumYear);
+  const title = 'Studio ' + name + ' — lessons';
+  await driveUpload(title, csv(lessonCsvRows(L)), true, await driveFind(title));
+  await driveBackup();
+  toast('Sent to your Drive folder');
+}
+
+/* ---------------- Settings ---------------- */
+function viewSettings() {
+  const s = S();
+  const zones = tzList();
+  let h = '';
+
+  h += '<section class="sect"><h2>Google Calendar</h2><p class="sub">Read-only. This app can never change or delete anything in your calendar.</p>' +
+    '<div class="card"><label class="f"><span class="lab">OAuth client ID</span>' +
+    '<input type="text" data-act="setClientId" value="' + esc(state.clientId) + '" placeholder="…apps.googleusercontent.com" autocomplete="off" spellcheck="false">' +
+    '<span class="hint">Created once in Google Cloud Console.' + (PRESET_CLIENT_ID ? ' This one is baked into the file, so every device you open it on is ready to go.' : ' Stays on this device.') + ' Never included in backups.</span></label>' +
+    '<div class="split"><button class="btn primary" data-act="connect">' + (signedIn() ? 'Reconnect' : 'Connect Google') + '</button>' +
+    '<button class="btn" data-act="loadCals">Refresh calendar list</button></div>' +
+    '<hr class="rule"><span class="eyebrow">Calendars to read</span>' +
+    (Object.keys(state.cal).length ? '<div style="margin-top:9px">' + Object.keys(state.cal).map(id =>
+      '<label class="inline"><input type="checkbox" data-act="calToggle" data-id="' + esc(id) + '"' + (s.calendars.includes(id) ? ' checked' : '') + '><span>' + esc(state.cal[id].name) + '</span></label>').join('') + '</div>'
+      : '<p class="sub" style="margin-top:8px">Connect first, then refresh the list. Until then this reads your main calendar.</p>') +
+    '</div></section>';
+
+  h += '<section class="sect"><h2>Time zone</h2><p class="sub">Every hour, day and week below is worked out in this zone. Daylight saving is handled per event, so a lesson never drifts in or out of your evening window.</p>' +
+    '<div class="card"><label class="f" style="margin:0"><span class="lab">Analytics time zone</span>' +
+    '<select data-act="setTz">' + zones.map(z => '<option value="' + esc(z) + '"' + (z === s.tz ? ' selected' : '') + '>' + esc(z) + '</option>').join('') + '</select>' +
+    '<span class="hint">Now showing as ' + esc(nowZ().hhmm) + ' on ' + esc(prettyDate(nowZ().civil)) + '.</span></label></div></section>';
+
+  h += '<section class="sect"><h2>How a lesson is spotted</h2><p class="sub">In plain words, so you can see exactly why any event landed where it did.</p>' +
+    '<div class="rulebox"><ol>' +
+    '<li>If you decided by hand, that wins. Always. Forever.</li>' +
+    '<li>Else if the name is on your client list, it is a lesson — even at 2pm.</li>' +
+    '<li>Else if the title is blocked, or contains a blocked word, it is not a lesson.</li>' +
+    '<li>Else it is scored on three checks: starts between <b>' + m2s(s.startMin) + '</b> and <b>' + m2s(s.endMin) + '</b>; runs <b>' + s.minDur + '</b>–<b>' + s.maxDur + '</b> minutes; title reads like a name (at most <b>' + s.maxWords + '</b> words, under <b>' + s.maxTitleLen + '</b> characters, no digits).</li>' +
+    '<li>Three checks pass → lesson. Two pass → review queue. Fewer → not a lesson.</li>' +
+    '<li>All-day events, events you declined, and events cancelled in Google are never counted.</li>' +
+    '</ol></div>' +
+    '<div class="card" style="margin-top:12px"><div class="row2">' +
+    fld('Window opens', 'text', m2s(s.startMin), 'setStart', '24-hour, e.g. 17:00') +
+    fld('Window closes', 'text', m2s(s.endMin), 'setEnd', '24-hour, e.g. 22:00') +
+    fld('Shortest lesson', 'number', s.minDur, 'setMinDur', 'minutes') +
+    fld('Longest lesson', 'number', s.maxDur, 'setMaxDur', 'minutes') +
+    fld('Max words in a name', 'number', s.maxWords, 'setMaxWords', '') +
+    fld('Max characters', 'number', s.maxTitleLen, 'setMaxLen', '') +
+    fld('Quiet client after', 'number', s.atRiskDays, 'setRisk', 'days without a lesson') +
+    '</div></div></section>';
+
+  h += '<section class="sect"><h2>Words that rule an event out</h2><p class="sub">One per line. Matched whole-word in Latin scripts, anywhere in the title for Korean.</p>' +
+    '<div class="card"><textarea data-act="setBlock" spellcheck="false">' + esc(s.block.join('\n')) + '</textarea>' +
+    '<div class="split" style="margin-top:10px"><button class="btn sm" data-act="resetBlock">Restore the default list</button><span class="mono-sm">' + s.block.length + ' words</span></div></div></section>';
+
+  h += '<section class="sect"><h2>Client list</h2><p class="sub">Names here always count as lessons, whatever the clock says.</p><div class="card">' +
+    (state.allow.length ? '<div class="wrapchips">' + state.allow.map(k => '<span class="tagx">' + esc(displayName(k)) + '<button data-act="unallow" data-key="' + esc(k) + '">×</button></span>').join('') + '</div>' : '<p class="sub" style="margin:0">Empty. Confirming a lesson in the review queue adds the name here.</p>') +
+    '<div class="split" style="margin-top:12px"><input type="text" class="grow" data-act="allowInput" placeholder="Add a client name"><button class="btn sm" data-act="addAllow">Add</button></div></div></section>';
+
+  h += '<section class="sect"><h2>Blocked titles</h2><p class="sub">Exact titles that never count, however they score.</p><div class="card">' +
+    (state.blockTitles.length ? '<div class="wrapchips">' + state.blockTitles.map(k => '<span class="tagx">' + esc(k) + '<button data-act="unblockTitle" data-key="' + esc(k) + '">×</button></span>').join('') + '</div>' : '<p class="sub" style="margin:0">Empty.</p>') +
+    '<div class="split" style="margin-top:12px"><input type="text" class="grow" data-act="blockInput" placeholder="Add a title to block"><button class="btn sm" data-act="addBlock">Add</button></div></div></section>';
+
+  h += '<section class="sect"><h2>Google Drive</h2><p class="sub">Optional. Uses the <code>drive.file</code> scope, so this app can only see files it created itself — nothing else in your Drive.</p><div class="card">' +
+    '<label class="inline"><input type="checkbox" data-act="driveToggle"' + (s.driveOn ? ' checked' : '') + '><span>Let this app write to a folder in my Drive</span></label>' +
+    (s.driveOn ? '<div class="split" style="margin-top:10px"><button class="btn sm" data-act="driveBackup">Back up now</button><button class="btn sm" data-act="driveRestore">Restore from Drive</button></div>' +
+      '<p class="hint" style="margin-top:8px">Backing up copies your decisions, merges and settings — so your phone and laptop stay in step. Summaries land as Google Sheets from the Summaries tab.</p>' : '') +
+    '</div></section>';
+
+  h += '<section class="sect"><h2>Your data</h2><p class="sub">Everything lives in this browser. No analytics, no telemetry, nothing sent anywhere except Google.</p><div class="card">' +
+    '<div class="mono-sm">' + Object.keys(state.events).length + ' events · ' + Object.keys(state.overrides).length + ' manual decisions · ' + Math.round((localStorage.getItem(LS_KEY) || '').length / 1024) + ' KB</div>' +
+    '<div class="split" style="margin-top:12px"><button class="btn sm" data-act="expBackup">Download a backup</button>' +
+    '<button class="btn sm" data-act="importBackup">Restore a backup</button>' +
+    '<button class="btn sm" data-act="resync">Full re-sync</button></div>' +
+    '<hr class="rule"><button class="btn danger" data-act="wipe">Delete all local data and revoke access</button>' +
+    '<p class="hint">Clears this browser and asks Google to forget the permission. Your calendar itself is untouched.</p></div></section>';
+
+  h += '<p class="foot">Studio keeps only what it needs: event id, start, end, title, calendar, and your decisions. Descriptions, locations and attendee addresses are dropped the moment an event arrives and never stored.</p>';
+  return h;
+}
+function fld(label, type, val, act, hint) {
+  return '<label class="f"><span class="lab">' + esc(label) + '</span><input type="' + type + '" data-act="' + act + '" value="' + esc(String(val)) + '">' + (hint ? '<span class="hint">' + esc(hint) + '</span>' : '') + '</label>';
+}
+function tzList() {
+  let z = [];
+  try { if (typeof Intl.supportedValuesOf === 'function') z = Intl.supportedValuesOf('timeZone'); } catch (e) {}
+  if (!z.length) z = ['UTC', 'Asia/Seoul', 'Asia/Tokyo', 'Asia/Singapore', 'Asia/Dubai', 'Europe/London', 'Europe/Paris', 'Europe/Berlin', 'America/New_York', 'America/Chicago', 'America/Denver', 'America/Los_Angeles', 'Australia/Sydney', 'Pacific/Auckland'];
+  if (!z.includes(S().tz)) z.unshift(S().tz);
+  return z;
+}
+
+/* ---------------- first run ---------------- */
+function viewSetup() {
+  return '<div class="setup"><h1 style="margin-bottom:6px">Let\'s connect your calendar</h1>' +
+    '<p style="color:var(--muted);font-size:14px;line-height:1.6;margin:0 0 24px">One-time setup. You need a computer for step 1 — the Google Cloud Console menus are rough on a phone. Everything after that works fine here.</p>' +
+    '<div class="step" data-n="1"><h3>Make an OAuth client ID</h3>' +
+    '<p>Go to <b>console.cloud.google.com</b> → new project → search "Google Calendar API" and enable it → <b>OAuth consent screen</b>, pick External, add your own Gmail address under Test users → <b>Credentials</b> → Create credentials → OAuth client ID → <b>Web application</b>.</p>' +
+    '<p>Under <b>Authorised JavaScript origins</b>, add exactly the address this page is served from:</p>' +
+    '<p><code id="origin-here">' + esc(location.origin) + '</code></p>' +
+    '<p>If you also want Drive export, enable the <b>Google Drive API</b> in the same project.</p></div>' +
+    '<div class="step" data-n="2"><h3>' + (PRESET_CLIENT_ID ? 'Client ID is already set' : 'Paste the client ID here') + '</h3>' +
+    '<p>' + (PRESET_CLIENT_ID ? 'It came baked into this file, so there is nothing to type.' : 'It ends in <code>apps.googleusercontent.com</code>. It stays on this device.') + '</p>' +
+    '<input type="text" data-act="setClientId" value="' + esc(state.clientId) + '" placeholder="1234-abcd.apps.googleusercontent.com" autocomplete="off" spellcheck="false"></div>' +
+    '<div class="step" data-n="3"><h3>Connect and pull everything in</h3>' +
+    '<p>Google will warn that the app is unverified — that is expected for an app only you use. Choose Advanced, then continue.</p>' +
+    '<button class="btn primary" data-act="connectSync"' + (state.clientId ? '' : ' disabled') + '>Connect Google Calendar</button></div>' +
+    '<p class="foot">Read-only access. Studio can never edit your calendar. Nothing leaves this device except the requests to Google.</p></div>';
+}
+
+/* ---------------- render ---------------- */
+function render() {
+  renderNav(); renderHeader();
+  const v = $('#view');
+  let html;
+  if (!state.clientId && UI.tab !== 'settings') html = viewSetup();
+  else if (UI.busy && !state.lastSync) html = '<div class="stack">' + skeleton(80) + skeleton(150) + skeleton(180) + '</div>';
+  else {
+    try {
+      html = { overview: viewOverview, clients: viewClients, calendar: viewCalendar, review: viewReview, summaries: viewSummaries, settings: viewSettings }[UI.tab]();
+    } catch (e) {
+      console.error(e);
+      html = '<div class="card"><h2>That view hit a snag</h2><p style="font-size:13.5px;color:var(--muted)">' + esc(e.message) + '</p><button class="btn sm" data-act="tab" data-tab="overview">Back to overview</button></div>';
+    }
+  }
+  v.innerHTML = html;
+}
+
+/* ============================================================
+   ACTIONS
+   ============================================================ */
+function markEvent(id, cls) {
+  const before = rows().filter(r => r.cls === 'lesson').length;
+  state.overrides[id] = cls;
+  state.reviewed[id] = Date.now();
+  const added = [];
+  if (cls === 'lesson') {
+    const ev = state.events[id];
+    if (ev) for (const p of parseTitle(ev.ti).people) if (p.key && !state.allow.includes(p.key)) { state.allow.push(p.key); added.push(p.display); }
+  }
+  save(); invalidate(); render();
+  const knock = rows().filter(r => r.cls === 'lesson').length - before - (cls === 'lesson' ? 1 : 0);
+  if (added.length && knock > 0) toast(added.join(' and ') + ' added to your clients — ' + knock + ' other events now count too', 4200);
+  else if (added.length) toast(added.join(' and ') + ' added to your clients');
+}
+async function doSync(interactive) {
+  if (!state.clientId) { UI.tab = 'settings'; render(); return; }
+  UI.busy = true; UI.msg = 'Connecting…'; renderHeader();
+  progressCb = m => { UI.msg = m || null; renderHeader(); };
+  try {
+    await getToken(!!interactive);
+    if (!Object.keys(state.cal).length) { try { await refreshCals(); } catch (e) {} }
+    const st = await syncAll();
+    invalidate();
+    UI.msg = null; UI.busy = false;
+    toast(st.added + ' new · ' + st.updated + ' updated' + (st.removed ? ' · ' + st.removed + ' removed' : ''));
+    if (S().driveOn) driveBackup().catch(() => {});
+    render();
+  } catch (e) {
+    UI.busy = false; UI.msg = null;
+    render();
+    toast(e.message || 'Sync failed', 5000);
+  } finally { progressCb = null; }
+}
+async function refreshCals() {
+  const list = await listCalendars();
+  const keep = {};
+  for (const c of list) keep[c.id] = { name: c.name + (c.primary ? ' (main)' : ''), tz: c.tz };
+  state.cal = keep;
+  if (S().calendars.length === 1 && S().calendars[0] === 'primary') {
+    const p = list.find(c => c.primary); if (p) S().calendars = [p.id];
+  }
+  save(true);
+}
+function setNum(key, val, lo, hi) { const n = parseInt(val, 10); if (!isNaN(n)) { S()[key] = clamp(n, lo, hi); save(); invalidate(); } }
+
+document.addEventListener('click', async ev => {
+  const el = ev.target.closest('[data-act]'); if (!el) return;
+  const a = el.dataset.act;
+  const stop = () => ev.preventDefault();
+  switch (a) {
+    case 'tab': stop(); UI.tab = el.dataset.tab; UI.clientKey = null; render(); window.scrollTo(0, 0); break;
+    case 'range': stop(); UI.range.preset = el.dataset.preset; render(); break;
+    case 'sync': stop(); doSync(true); break;
+    case 'connect': case 'connectSync': stop();
+      if (!state.clientId) { toast('Paste your client ID first'); break; }
+      try { await getToken(true); await refreshCals(); toast('Connected'); render(); doSync(false); }
+      catch (e) { toast(e.message, 5000); }
+      break;
+    case 'loadCals': stop(); try { await refreshCals(); render(); toast('Calendar list updated'); } catch (e) { toast(e.message, 5000); } break;
+    case 'calToggle': { const id = el.dataset.id, arr = S().calendars, i = arr.indexOf(id);
+      if (i >= 0) arr.splice(i, 1); else arr.push(id);
+      if (!arr.length) arr.push(id);
+      delete state.tokens[id]; save(); render(); break; }
+    case 'mark': stop(); markEvent(el.dataset.id, el.dataset.cls); break;
+    case 'unmark': stop(); delete state.overrides[el.dataset.id]; delete state.reviewed[el.dataset.id]; save(); invalidate(); render(); break;
+    case 'client': stop(); UI.tab = 'clients'; UI.clientKey = el.dataset.key; render(); window.scrollTo(0, 0); break;
+    case 'clients': stop(); UI.clientKey = null; render(); break;
+    case 'pick': { const k = el.dataset.key, i = UI.mergePick.indexOf(k);
+      if (i >= 0) UI.mergePick.splice(i, 1); else UI.mergePick.push(k);
+      render(); break; }
+    case 'domerge': { stop(); const keep = el.dataset.key;
+      for (const k of UI.mergePick) if (k !== keep) state.merges[k] = keep;
+      state.names[keep] = displayName(keep);
+      UI.mergePick = []; save(); invalidate(); render(); toast('Merged into ' + displayName(keep)); break; }
+    case 'unmerge': stop(); delete state.merges[el.dataset.key]; save(); invalidate(); render(); break;
+    case 'unallow': { stop(); const i = state.allow.indexOf(el.dataset.key); if (i >= 0) state.allow.splice(i, 1); save(); invalidate(); render(); break; }
+    case 'addAllow': { stop(); const inp = document.querySelector('[data-act="allowInput"]'); const k = canon(keyOf(inp.value));
+      if (k && !state.allow.includes(k)) { state.allow.push(k); state.names[k] = baseNorm(inp.value); save(); invalidate(); render(); toast('Added'); } break; }
+    case 'addBlock': { stop(); const inp = document.querySelector('[data-act="blockInput"]'); const k = keyOf(inp.value);
+      if (k && !state.blockTitles.includes(k)) { state.blockTitles.push(k); save(); invalidate(); render(); toast('Blocked'); } break; }
+    case 'unblockTitle': { stop(); const i = state.blockTitles.indexOf(el.dataset.key); if (i >= 0) state.blockTitles.splice(i, 1); save(); invalidate(); render(); break; }
+    case 'resetBlock': stop(); S().block = DEFAULT_BLOCK.slice(); save(); invalidate(); render(); toast('Default list restored'); break;
+    case 'calStep': { stop(); let [y, m] = UI.calMonth.split('-').map(Number); m += +el.dataset.d; if (m < 1) { m = 12; y--; } if (m > 12) { m = 1; y++; } UI.calMonth = y + '-' + pad2(m); UI.calDay = null; render(); break; }
+    case 'calDay': stop(); UI.calDay = +el.dataset.d; render(); break;
+    case 'driveToggle': S().driveOn = el.checked; TOKEN = null; save(); render();
+      if (el.checked) { try { await getToken(true); toast('Drive connected'); } catch (e) { toast(e.message, 5000); } } break;
+    case 'driveBackup': stop(); try { await driveBackup(); toast('Backed up to Drive'); } catch (e) { toast(e.message, 5000); } break;
+    case 'driveRestore': stop(); if (!confirm('Replace everything on this device with the Drive backup?')) break;
+      try { await driveRestore(); invalidate(); render(); toast('Restored'); } catch (e) { toast(e.message, 5000); } break;
+    case 'expMonthDrive': stop(); try { await driveExport('month'); } catch (e) { toast(e.message, 5000); } break;
+    case 'expYearDrive': stop(); try { await driveExport('year'); } catch (e) { toast(e.message, 5000); } break;
+    case 'expAll': stop(); doExport('all'); break;
+    case 'expClients': stop(); doExport('clients'); break;
+    case 'expAudit': stop(); doExport('audit'); break;
+    case 'expMonthCsv': stop(); doExport('month'); break;
+    case 'expYearCsv': stop(); doExport('year'); break;
+    case 'expBackup': stop(); doExport('backup'); break;
+    case 'exportClient': stop(); exportClientCsv(el.dataset.key); break;
+    case 'importBackup': stop(); pickBackup(); break;
+    case 'resync': stop(); if (!confirm('Read your whole calendar history again? Your decisions and merges are kept.')) break;
+      state.tokens = {}; doSync(true); break;
+    case 'wipe': stop(); if (!confirm('Delete every event, decision and setting stored in this browser, and revoke this app\'s access to your Google account?')) break;
+      try { if (TOKEN && window.google) google.accounts.oauth2.revoke(TOKEN, () => {}); } catch (e) {}
+      localStorage.removeItem(LS_KEY); TOKEN = null; state = DEFAULTS(); invalidate(); UI.tab = 'overview'; render();
+      toast('Everything deleted'); break;
+  }
+});
+
+document.addEventListener('change', ev => {
+  const el = ev.target.closest('[data-act]'); if (!el) return;
+  const a = el.dataset.act, v = el.value;
+  const num = (k, lo, hi) => { setNum(k, v, lo, hi); render(); };
+  switch (a) {
+    case 'setClientId': state.clientId = v.trim(); TOKEN = null; tokenClient = null; save(true); render(); break;
+    case 'setTz': S().tz = v; save(); invalidate(); render(); break;
+    case 'setStart': { const m = s2m(v); if (m !== null) { S().startMin = m; save(); invalidate(); } render(); break; }
+    case 'setEnd': { const m = s2m(v); if (m !== null) { S().endMin = m; save(); invalidate(); } render(); break; }
+    case 'setMinDur': num('minDur', 5, 600); break;
+    case 'setMaxDur': num('maxDur', 5, 600); break;
+    case 'setMaxWords': num('maxWords', 1, 6); break;
+    case 'setMaxLen': num('maxTitleLen', 4, 60); break;
+    case 'setRisk': num('atRiskDays', 7, 365); break;
+    case 'setBlock': S().block = v.split('\n').map(x => x.trim()).filter(Boolean); save(); invalidate(); render(); break;
+    case 'cfrom': UI.range.a = v; render(); break;
+    case 'cto': UI.range.b = v; render(); break;
+    case 'sumMonth': UI.sumMonth = v; render(); break;
+    case 'sumYear': UI.sumYear = +v; render(); break;
+    case 'auditMonth': UI.auditMonth = v; render(); break;
+  }
+});
+document.addEventListener('input', ev => {
+  const el = ev.target.closest('[data-act="cq"]'); if (!el) return;
+  UI.clientQuery = el.value;
+  clearTimeout(el._t); el._t = setTimeout(() => { const pos = el.selectionStart; render(); const n = document.querySelector('[data-act="cq"]'); if (n) { n.focus(); n.setSelectionRange(pos, pos); } }, 220);
+});
+document.addEventListener('keydown', ev => {
+  if (ev.key === 'Enter' && ev.target.dataset && (ev.target.dataset.act === 'allowInput' || ev.target.dataset.act === 'blockInput')) {
+    ev.preventDefault();
+    const btn = document.querySelector(ev.target.dataset.act === 'allowInput' ? '[data-act="addAllow"]' : '[data-act="addBlock"]'); if (btn) btn.click();
+  }
+});
+
+function pickBackup() {
+  const i = document.createElement('input'); i.type = 'file'; i.accept = 'application/json,.json';
+  i.onchange = () => {
+    const f = i.files[0]; if (!f) return;
+    const r = new FileReader();
+    r.onload = () => {
+      try {
+        const j = JSON.parse(r.result); const body = j.state || j;
+        const cid = state.clientId;
+        state = Object.assign(DEFAULTS(), body);
+        state.settings = Object.assign(DEFAULTS().settings, body.settings || {});
+        if (!state.clientId) state.clientId = cid;
+        save(true); invalidate(); render(); toast('Backup restored');
+      } catch (e) { toast('That file could not be read as a backup', 5000); }
+    };
+    r.readAsText(f);
+  };
+  i.click();
+}
+
+/* ============================================================
+   BOOT
+   ============================================================ */
+load();
+render();
+setInterval(() => { if (!UI.busy) renderHeader(); }, 60000);
+window.addEventListener('online', () => { if (state.clientId && Date.now() - state.lastSync > 6 * 3600e3) doSync(false).catch(() => {}); });
+if (state.clientId && (!state.lastSync || Date.now() - state.lastSync > 6 * 3600e3)) {
+  setTimeout(() => doSync(false).catch(() => {}), 700);
+}
+</script>
+</body>
+</html>
