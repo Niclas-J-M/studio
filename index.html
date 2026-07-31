@@ -478,7 +478,7 @@ function s2m(s) { const m = String(s).match(/^(\d{1,2}):(\d{2})$/); return m ? c
    ============================================================ */
 
 function buildRows() {
-  const tz = S().tz, out = [];
+  const tz = S().tz, out = [], nowMs = Date.now();
   for (const id in state.events) {
     const ev = state.events[id]; ev.id = id;
     const c = classify(ev);
@@ -486,7 +486,7 @@ function buildRows() {
     const dur = (Date.parse(ev.e) - Date.parse(ev.s)) / 60000;
     out.push({
       id, cal: ev.cal, s: ev.s, e: ev.e, dur, tz: ev.tz || tz,
-      removed: ev.st === 'removed', title: ev.ti,
+      removed: ev.st === 'removed', future: Date.parse(ev.s) > nowMs, title: ev.ti,
       core: c.parsed.core, tags: c.parsed.tags, people: c.parsed.people,
       keys: uniq(c.parsed.people.map(p => p.key)), group: c.parsed.group,
       cls: c.cls, source: c.source, why: c.why,
@@ -498,7 +498,8 @@ function buildRows() {
   primeNames(out);
   return out;
 }
-const isLesson = r => r.cls === 'lesson' && !r.removed;
+const isLesson = r => r.cls === 'lesson' && !r.removed && !r.future;
+const upcoming = () => rows().filter(r => r.future && r.cls === 'lesson' && !r.removed).length;
 
 /* ---------------- date range ---------------- */
 function rangeBounds(range) {
@@ -726,6 +727,13 @@ async function listCalendars() {
 }
 
 const SKIP_TYPES = { birthday: 1, workingLocation: 1, focusTime: 1, outOfOffice: 1, fromGmail: 1 };
+/* A weekly client with no end date expands forever. Keep a year ahead, drop the rest. */
+const HORIZON = () => Date.now() + 400 * DAY;
+function pruneFar() {
+  const lim = HORIZON(); let n = 0;
+  for (const id in state.events) if (Date.parse(state.events[id].s) > lim) { delete state.events[id]; n++; }
+  return n;
+}
 /** Keep only the fields we need. Descriptions, attendee emails and locations are dropped here. */
 function ingest(items, calId, stats) {
   for (const it of items) {
@@ -736,6 +744,7 @@ function ingest(items, calId, stats) {
       continue;
     }
     if (SKIP_TYPES[it.eventType]) { stats.skipped++; continue; }
+    if (it.start && it.start.dateTime && Date.parse(it.start.dateTime) > HORIZON()) { stats.far++; continue; }
     if (!it.start || !it.start.dateTime) { stats.allDay++; if (known) known.st = 'removed'; continue; }
     let declined = false;
     if (Array.isArray(it.attendees)) for (const a of it.attendees) if (a.self && a.responseStatus === 'declined') declined = true;
@@ -758,7 +767,7 @@ async function syncAll(opts) {
   if (syncing) return;
   opts = opts || {};
   syncing = true;
-  const stats = { added: 0, updated: 0, removed: 0, allDay: 0, declined: 0, skipped: 0, pages: 0 };
+  const stats = { added: 0, updated: 0, removed: 0, allDay: 0, declined: 0, skipped: 0, far: 0, pages: 0 };
   try {
     for (const calId of S().calendars) {
       let token = state.tokens[calId] || null;
@@ -785,6 +794,7 @@ async function syncAll(opts) {
         if (stats.pages % 3 === 0) save(true);
       } while ((pageToken || redo) && guard++ < 200);
     }
+    stats.far += pruneFar();
     state.lastSync = Date.now();
     save(true);
     return stats;
@@ -990,7 +1000,7 @@ function svgSpine(L, b) {
    ============================================================ */
 const UI = { tab: 'overview', range: { preset: 'last12', a: '', b: '' }, clientKey: null,
              sumMonth: null, sumYear: null, calMonth: null, busy: false, msg: null,
-             mergePick: [], clientQuery: '', auditMonth: null, booted: false };
+             mergePick: [], clientQuery: '', auditMonth: null, reviewMode: 'grouped', booted: false };
 let ROWS = null;
 function rows() { if (!ROWS) ROWS = buildRows(); return ROWS; }
 function invalidate() { ROWS = null; _zc.clear(); }
@@ -1005,7 +1015,21 @@ const TABS = [
 ];
 const ico = d => '<svg class="ico" viewBox="0 0 24 24"><path d="' + d + '"/></svg>';
 
-function reviewCount() { return rows().filter(r => r.cls === 'needs_review' && !r.removed && !state.reviewed[r.id]).length; }
+function reviewCount() { return reviewPending().length; }
+function reviewPending() { return rows().filter(r => r.cls === 'needs_review' && !r.removed && !r.future && !state.reviewed[r.id]); }
+function modeOf(a) { const c = {}; let best = null, bn = 0; for (const x of a) { c[x] = (c[x] || 0) + 1; if (c[x] > bn) { bn = c[x]; best = x; } } return best; }
+function medianOf(a) { const s = a.slice().sort((x, y) => x - y); if (!s.length) return 0; return s.length % 2 ? s[(s.length - 1) / 2] : (s[s.length / 2 - 1] + s[s.length / 2]) / 2; }
+function reviewGroups() {
+  const g = {};
+  for (const r of reviewPending()) {
+    const k = keyOf(r.core) || r.core;
+    const o = g[k] || (g[k] = { key: k, label: r.core, n: 0, dur: [], hr: [], ids: [], first: r.civil, last: r.civil, people: r.people, why: r.why });
+    o.n++; o.dur.push(r.dur); o.hr.push(r.hour); o.ids.push(r.id);
+    if (r.civil < o.first) o.first = r.civil;
+    if (r.civil > o.last) o.last = r.civil;
+  }
+  return Object.values(g).sort((a, b) => b.n - a.n || a.label.localeCompare(b.label));
+}
 
 function renderNav() {
   const rc = state.clientId ? reviewCount() : 0;
@@ -1217,7 +1241,7 @@ function viewCalendar() {
       '<div class="stack">' + byDay[UI.calDay].sort((a, b) => a.s < b.s ? -1 : 1).map(r =>
         '<div class="split"><span class="num" style="width:52px">' + r.z.hhmm + '</span><span class="grow">' + esc(r.title) + '</span><span class="num" style="color:var(--muted)">' + Math.round(r.dur) + 'm</span></div>').join('') + '</div></section>';
   }
-  const dayAll = all.filter(r => r.monthKey === UI.calMonth && !isLesson(r) && !r.removed);
+  const dayAll = all.filter(r => r.monthKey === UI.calMonth && !isLesson(r) && !r.removed && !r.future);
   h += '<section class="card"><div class="chart-head"><h2>Not counted this month</h2><span class="note">' + dayAll.length + '</span></div>' +
     (dayAll.length ? '<div class="scrollx"><table class="tbl"><tbody>' + dayAll.map(r =>
       '<tr><td class="num" style="font-size:12px;white-space:nowrap">' + keyOfCivil(r.civil) + ' ' + r.z.hhmm + '</td><td>' + esc(r.title) + '</td><td><span class="pill ' + (r.cls === 'needs_review' ? 'review' : 'no') + '">' + (r.cls === 'needs_review' ? 'review' : 'not a lesson') + '</span></td>' +
@@ -1228,11 +1252,30 @@ function viewCalendar() {
 /* ---------------- Review ---------------- */
 function viewReview() {
   const all = rows();
-  const q = all.filter(r => r.cls === 'needs_review' && !r.removed && !state.reviewed[r.id]).sort((a, b) => b.s < a.s ? -1 : 1);
+  const pending = reviewPending();
+  const groups = reviewGroups();
+  const up = upcoming();
   const recent = all.filter(r => state.overrides[r.id]).sort((a, b) => b.s < a.s ? -1 : 1).slice(0, 40);
-  let h = '<h1 style="margin-bottom:4px">Review queue</h1><p style="color:var(--muted);font-size:13.5px;margin:0 0 16px;line-height:1.55">These sit between the rules — right time but odd length, or a name outside your usual window. Your answer overrides the rules from now on, and confirming a lesson adds that name to your client list.</p>';
-  h += '<section class="card">' + (q.length ? q.map(revRow).join('') : emptyBox('Nothing waiting.', 'Every synced event has a clear verdict.')) + '</section>';
-  if (q.length) h += '<div class="mono-sm" style="margin-top:10px">' + q.length + ' waiting · oldest ' + keyOfCivil(q[q.length - 1].civil) + '</div>';
+  const grouped = UI.reviewMode !== 'single';
+
+  let h = '<h1 style="margin-bottom:4px">Review queue</h1><p style="color:var(--muted);font-size:13.5px;margin:0 0 14px;line-height:1.55">These sit between the rules. Decide once per name and every event with that name follows — past and future.</p>';
+  if (up) h += '<div class="mono-sm" style="margin-bottom:12px">' + up + ' lesson' + (up === 1 ? '' : 's') + ' scheduled ahead of today are waiting, not counted, and not shown here.</div>';
+
+  h += '<div class="chips" style="margin-bottom:12px">' +
+    '<button class="chip" data-act="revMode" data-m="grouped" aria-pressed="' + grouped + '">By name (' + groups.length + ')</button>' +
+    '<button class="chip" data-act="revMode" data-m="single" aria-pressed="' + !grouped + '">One by one (' + pending.length + ')</button></div>';
+
+  if (!pending.length) h += '<section class="card">' + emptyBox('Nothing waiting.', 'Every past event has a clear verdict.') + '</section>';
+  else if (grouped) {
+    const show = groups.slice(0, 80);
+    h += '<section class="card">' + show.map(gRow).join('') + '</section>';
+    if (groups.length > show.length) h += '<div class="mono-sm" style="margin-top:10px">Showing the 80 most common of ' + groups.length + ' names. Clear these and the rest move up.</div>';
+    else h += '<div class="mono-sm" style="margin-top:10px">' + groups.length + ' names · ' + pending.length + ' events</div>';
+  } else {
+    const show = pending.sort((a, b) => b.s < a.s ? -1 : 1).slice(0, 120);
+    h += '<section class="card">' + show.map(revRow).join('') + '</section>';
+    if (pending.length > show.length) h += '<div class="mono-sm" style="margin-top:10px">Showing 120 of ' + pending.length + '. Try "By name" to clear them faster.</div>';
+  }
 
   if (recent.length) h += '<section class="card" style="margin-top:14px"><div class="chart-head"><h2>Your decisions</h2><span class="note">' + Object.keys(state.overrides).length + ' total</span></div>' +
     '<div class="scrollx"><table class="tbl"><tbody>' + recent.map(r =>
@@ -1240,6 +1283,15 @@ function viewReview() {
       '<td><span class="pill ' + (r.cls === 'lesson' ? 'lesson' : 'no') + '">' + (r.cls === 'lesson' ? 'lesson' : 'not a lesson') + '</span></td>' +
       '<td style="text-align:right"><button class="btn sm ghost" data-act="unmark" data-id="' + esc(r.id) + '">Undo</button></td></tr>').join('') + '</tbody></table></div></section>';
   return h;
+}
+function gRow(g) {
+  const hr = modeOf(g.hr), dur = Math.round(medianOf(g.dur));
+  const span = g.first === g.last ? prettyDate(g.first).slice(4) : prettyDate(g.first).slice(4) + ' → ' + prettyDate(g.last).slice(4);
+  return '<div class="rev"><div class="who"><div class="t">' + esc(g.label) + ' <span class="pill">' + g.n + '</span></div>' +
+    '<div class="m">usually ' + pad2(hr) + ':00 · ' + dur + ' min · ' + span + '</div>' +
+    '<div class="r">' + g.why.map(esc).join(' &nbsp;·&nbsp; ') + '</div></div>' +
+    '<div class="acts"><button class="btn sm yes" data-act="gmark" data-key="' + esc(g.key) + '" data-cls="lesson">All lessons</button>' +
+    '<button class="btn sm no" data-act="gmark" data-key="' + esc(g.key) + '" data-cls="not_lesson">None are</button></div></div>';
 }
 function revRow(r) {
   return '<div class="rev"><div class="who"><div class="t">' + esc(r.title) + '</div>' +
@@ -1360,7 +1412,7 @@ function auditSection() {
       }).join('') +
       '</tbody></table></div>' : emptyBox('No lessons counted in ' + prettyMonth(UI.auditMonth) + '.')) +
     '<div class="rulebox" style="margin-top:14px"><b>' + L.length + ' lessons · ' + fmtHrs(mins) + ' · ' + round1(L.length ? mins / L.length : 0) + ' min average</b><br>' +
-    '<span style="font-size:12.5px;color:var(--muted)">Times shown in ' + esc(S().tz) + '. ' + skipped.length + ' other event' + (skipped.length === 1 ? '' : 's') + ' this month were not counted.</span></div>' +
+    '<span style="font-size:12.5px;color:var(--muted)">Times shown in ' + esc(S().tz) + '. ' + skipped.length + ' other event' + (skipped.length === 1 ? '' : 's') + ' this month were not counted. Lessons dated after today are never counted as taught.</span></div>' +
     (skipped.length ? '<details style="margin-top:12px"><summary style="cursor:pointer;font-size:13px;color:var(--accent)">Show the ' + skipped.length + ' skipped</summary><div class="scrollx" style="margin-top:8px"><table class="tbl"><tbody>' +
       skipped.map(r => '<tr><td class="num" style="font-size:12px;white-space:nowrap">' + keyOfCivil(r.civil) + ' ' + r.z.hhmm + '</td><td>' + esc(r.title) + '</td><td class="mono-sm">' + esc(r.why ? r.why.join(' · ') : srcLabel(r.source)) + '</td>' +
         '<td style="text-align:right"><button class="btn sm yes" data-act="mark" data-id="' + esc(r.id) + '" data-cls="lesson">Lesson</button></td></tr>').join('') + '</tbody></table></div></details>' : '') +
@@ -1557,7 +1609,7 @@ async function doSync(interactive) {
     const st = await syncAll();
     invalidate();
     UI.msg = null; UI.busy = false;
-    toast(st.added + ' new · ' + st.updated + ' updated' + (st.removed ? ' · ' + st.removed + ' removed' : ''));
+    toast(st.added + ' new · ' + st.updated + ' updated' + (st.removed ? ' · ' + st.removed + ' removed' : '') + (st.far ? ' · ' + st.far + ' far-future skipped' : ''));
     if (S().driveOn) driveBackup().catch(() => {});
     render();
   } catch (e) {
@@ -1596,6 +1648,13 @@ document.addEventListener('click', async ev => {
       if (i >= 0) arr.splice(i, 1); else arr.push(id);
       if (!arr.length) arr.push(id);
       delete state.tokens[id]; save(); render(); break; }
+    case 'revMode': stop(); UI.reviewMode = el.dataset.m; render(); break;
+    case 'gmark': { stop();
+      const g = reviewGroups().find(x => x.key === el.dataset.key); if (!g) break;
+      if (el.dataset.cls === 'lesson') { for (const p of g.people) if (p.key && !state.allow.includes(p.key)) state.allow.push(p.key); }
+      else if (!state.blockTitles.includes(g.key)) state.blockTitles.push(g.key);
+      save(); invalidate(); render();
+      toast(g.n + ' events titled "' + g.label + '" ' + (el.dataset.cls === 'lesson' ? 'now count as lessons' : 'no longer count'), 3400); break; }
     case 'mark': stop(); markEvent(el.dataset.id, el.dataset.cls); break;
     case 'unmark': stop(); delete state.overrides[el.dataset.id]; delete state.reviewed[el.dataset.id]; save(); invalidate(); render(); break;
     case 'client': stop(); UI.tab = 'clients'; UI.clientKey = el.dataset.key; render(); window.scrollTo(0, 0); break;
@@ -1699,6 +1758,7 @@ function pickBackup() {
    BOOT
    ============================================================ */
 load();
+if (pruneFar()) save(true);
 render();
 setInterval(() => { if (!UI.busy) renderHeader(); }, 60000);
 window.addEventListener('online', () => { if (state.clientId && Date.now() - state.lastSync > 6 * 3600e3) doSync(false).catch(() => {}); });
