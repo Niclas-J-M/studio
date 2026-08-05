@@ -174,6 +174,7 @@ input[type=checkbox]{width:16px;height:16px;accent-color:var(--accent);margin:0}
 .cell{aspect-ratio:1;border-radius:3px;background:var(--sunk);display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:11px;position:relative;border:1px solid transparent}
 .cell.off{background:transparent}
 .cell.has{background:var(--accent-soft);border-color:#CFDEEA;cursor:pointer}
+.cell.has.future{border-style:dashed}
 .cell .d{font-family:var(--mono);font-size:11px;color:var(--ink-2)}
 .cell .c{font-family:var(--mono);font-size:12.5px;font-weight:600;color:var(--accent);line-height:1}
 .cell.today{outline:1.5px solid var(--ink);outline-offset:-1.5px}
@@ -1282,7 +1283,8 @@ function viewCalendar() {
   const n = nowZ();
   if (!UI.calMonth) UI.calMonth = n.y + '-' + pad2(n.m);
   const [y, m] = UI.calMonth.split('-').map(Number);
-  const L = all.filter(r => isLesson(r) && r.monthKey === UI.calMonth);
+  const L = all.filter(r => r.cls === 'lesson' && !r.removed && r.monthKey === UI.calMonth);
+  const taught = L.filter(r => !r.future), upcoming = L.filter(r => r.future);
   const byDay = {}; for (const r of L) (byDay[r.z.d] = byDay[r.z.d] || []).push(r);
   const first = civilOf(y, m, 1), lead = (new Date(first).getUTCDay() + 6) % 7, dim = daysInMonth(y, m);
 
@@ -1294,15 +1296,16 @@ function viewCalendar() {
   for (let d = 1; d <= dim; d++) {
     const list = byDay[d] || [];
     const today = (y === n.y && m === n.m && d === n.d);
-    h += '<div class="cell' + (list.length ? ' has' : '') + (today ? ' today' : '') + '"' + (list.length ? ' data-act="calDay" data-d="' + d + '"' : '') + '>' +
+    const future = list.length && list.every(r => r.future);
+    h += '<div class="cell' + (list.length ? ' has' : '') + (future ? ' future' : '') + (today ? ' today' : '') + '"' + (list.length ? ' data-act="calDay" data-d="' + d + '"' : '') + '>' +
       '<span class="d">' + d + '</span>' + (list.length ? '<span class="c">' + list.length + '</span>' : '') + '</div>';
   }
-  h += '</div><div class="mono-sm" style="margin-top:12px">' + L.length + ' lessons · ' + fmtHrs(sum(L.map(r => r.dur))) + '</div></div>';
+  h += '</div><div class="mono-sm" style="margin-top:12px">' + taught.length + ' lessons · ' + fmtHrs(sum(taught.map(r => r.dur))) + (upcoming.length ? ' · ' + upcoming.length + ' scheduled ahead' : '') + '</div></div>';
 
   if (UI.calDay && byDay[UI.calDay]) {
     h += '<section class="card"><div class="chart-head"><h2>' + prettyDate(civilOf(y, m, UI.calDay)) + '</h2></div>' +
       '<div class="stack">' + byDay[UI.calDay].sort((a, b) => a.s < b.s ? -1 : 1).map(r =>
-        '<div class="split"><span class="num" style="width:52px">' + r.z.hhmm + '</span><span class="grow">' + esc(r.title) + '</span><span class="num" style="color:var(--muted)">' + Math.round(r.dur) + 'm</span></div>').join('') + '</div></section>';
+        '<div class="split"><span class="num" style="width:52px">' + r.z.hhmm + '</span><span class="grow">' + esc(r.title) + (r.future ? ' <span class="pill review">upcoming</span>' : '') + '</span><span class="num" style="color:var(--muted)">' + Math.round(r.dur) + 'm</span></div>').join('') + '</div></section>';
   }
   const dayAll = all.filter(r => r.monthKey === UI.calMonth && !isLesson(r) && !r.removed && !r.future);
   h += '<section class="card"><div class="chart-head"><h2>Not counted this month</h2><span class="note">' + dayAll.length + '</span></div>' +
